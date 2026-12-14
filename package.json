@@ -59,16 +59,16 @@
     "tslib": "^2.9.1"
   },
   "devDependencies": {
-    "@rollup/plugin-typescript": "^12.3.1",
+    "@rollup/plugin-typescript": "^12.4.0",
     "@types/etag": "^1.8.4",
-    "@types/koa": "^3.0.3",
-    "@types/node": "^26.6.6",
+    "@types/koa": "^3.0.6",
+    "@types/node": "^26.6.12",
     "@types/range-parser": "^1.2.7",
-    "dts-paths": "^2.2.2",
+    "dts-paths": "^2.2.3",
     "koa": "^3.3.0",
-    "prettier": "^3.9.10",
-    "rimraf": "^6.1.4",
-    "rollup": "^4.68.2",
+    "prettier": "^3.10.3",
+    "rimraf": "^6.1.5",
+    "rollup": "^4.71.0",
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
