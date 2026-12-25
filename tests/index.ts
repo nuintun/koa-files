@@ -1,3 +1,7 @@
+/**
+ * @module tests
+ */
+
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -8,7 +12,7 @@ import { test, type TestContext } from 'node:test';
 const entry = '../esm/index.js';
 const { server }: typeof import('../src/index.ts') = await import(entry);
 
-async function createRoot(t: TestContext) {
+async function createRoot(t: TestContext): Promise<{ directory: string; root: string }> {
   const directory = await mkdtemp(join(tmpdir(), 'koa-files-'));
   const root = join(directory, 'root');
 
@@ -21,7 +25,7 @@ async function createRoot(t: TestContext) {
   return { directory, root };
 }
 
-async function listen(t: TestContext, app: Koa) {
+async function listen(t: TestContext, app: Koa): Promise<string> {
   const httpServer = app.listen(0, '127.0.0.1');
 
   await once(httpServer, 'listening');
@@ -38,7 +42,7 @@ async function listen(t: TestContext, app: Koa) {
   return 'http://127.0.0.1:' + address.port;
 }
 
-async function createServer(t: TestContext, root: string, options?: Parameters<typeof server>[1]) {
+async function createServer(t: TestContext, root: string, options?: Parameters<typeof server>[1]): Promise<string> {
   const app = new Koa();
 
   app.use(server(root, options));
@@ -132,7 +136,6 @@ test('supports conditional requests and quoted ETags containing commas', async t
   });
 
   assert.equal(notMatched.status, 412);
-
 });
 
 test('supports single and multiple byte ranges', async t => {
