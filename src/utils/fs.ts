@@ -23,16 +23,7 @@ export interface FileSystem {
     position: Position,
     callback: Callback<[bytesRead: number, buffer: T]>
   ): void;
-  realpath(path: PathLike, callback: Callback<[resolvedPath: string]>): void;
   open(path: PathLike, flags: OpenMode, callback: Callback<[fd: number]>): void;
-}
-
-export function realpath(fs: FileSystem, path: string): Promise<string | null> {
-  return new Promise(resolve => {
-    fs.realpath(path, (error, resolvedPath) => {
-      resolve(error != null ? null : resolvedPath);
-    });
-  });
 }
 
 export function open(fs: FileSystem, path: string, flags: number): Promise<number | null> {
