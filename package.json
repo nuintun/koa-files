@@ -46,7 +46,7 @@
     "pretest": "pnpm build",
     "clean": "node tools/clean.ts",
     "prepublishOnly": "pnpm build",
-    "test": "node --test tests/security.test.mjs",
+    "test": "node --test tests/index.ts",
     "build:cjs": "rollup -c tools/rollup.cjs.ts",
     "build:esm": "rollup -c tools/rollup.esm.ts",
     "build:fix-types": "node tools/fix-types.ts",
