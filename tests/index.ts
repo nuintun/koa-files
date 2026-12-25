@@ -136,6 +136,7 @@ test('supports conditional requests and quoted ETags containing commas', async t
   const initial = await fetch(defaultUrl + '/hello.txt');
   const etag = initial.headers.get('ETag');
 
+  assert.ok(etag);
   await initial.arrayBuffer();
 
   const fresh = await fetch(defaultUrl + '/hello.txt', {
