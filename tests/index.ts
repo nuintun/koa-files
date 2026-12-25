@@ -3,14 +3,13 @@
  */
 
 import Koa from 'koa';
-import type { Options } from 'koa-files';
+import { type Options, server } from 'koa-files';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
-const { server }: typeof import('koa-files') = await import('koa-files');
 
 async function createRoot(testContext: TestContext): Promise<{ directory: string; root: string }> {
   const directory = await mkdtemp(join(tmpdir(), 'koa-files-'));
