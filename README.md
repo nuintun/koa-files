@@ -60,6 +60,7 @@ interface HeadersFunction {
 
 export interface FileSystem {
   close(fd: number, callback?: (error?: Error | null) => void): void;
+  fstat(fd: number, callback: (error: Error | null | undefined, stats: Stats) => void): void;
   read<T extends ArrayBufferView>(
     fd: number,
     buffer: T,
@@ -68,7 +69,7 @@ export interface FileSystem {
     position: number | bigint | null,
     callback: (error: Error | null | undefined, bytesRead: number, buffer: T) => void
   ): void;
-  stat(path: PathLike, callback: (error: Error | null | undefined, stats: Stats) => void): void;
+  realpath(path: PathLike, callback: (error: Error | null | undefined, resolvedPath: string) => void): void;
   open(
     path: PathLike,
     flags: string | number | undefined,
@@ -93,7 +94,10 @@ export function server(root: string, options?: Options): Middleware;
 ### root
 
 - Root directory string.
-- Nothing above this root directory can be served.
+- Nothing above this root directory can be served, including through symbolic links.
+- Symbolic links that resolve inside `root` are allowed; links that resolve outside it are not.
+- Paths are resolved before opening, and the opened file descriptor is checked with `fstat`.
+- The standard Node.js filesystem API cannot make path resolution and opening atomic. Protect `root` and its parent directories from untrusted concurrent modification.
 - `root` is resolved with `path.resolve`, so relative paths are based on the process working directory.
 
 ### Options
@@ -156,7 +160,9 @@ export function server(root: string, options?: Options): Middleware;
 - `Range` requests are supported (including multipart range responses).
 - Conditional requests are supported via `ETag` and `Last-Modified`.
 - Requests containing invalid paths (e.g. null bytes) respond with `400`.
-- Files outside `root` are never served.
+- Files outside `root` are never served, including files reached through symbolic links.
+- Only regular files are served.
+- Responses include `X-Content-Type-Options: nosniff`.
 
 ## Example
 

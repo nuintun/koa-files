@@ -5,7 +5,7 @@
 import { Buffer } from 'node:buffer';
 import { Range } from './utils/http';
 import { Readable } from 'node:stream';
-import { FileSystem } from './utils/fs';
+import { FileSystem, close } from './utils/fs';
 
 const enum ReadState {
   PREFIX,
@@ -25,45 +25,29 @@ interface Callback {
 const DISPOSE_EVENT = Symbol('dispose');
 
 export class ReadStream extends Readable {
-  readonly #path: string;
   readonly #fs: FileSystem;
   readonly #ranges: Range[];
 
   #bytesRead: number = 0;
-  #fd: number | null = null;
+  #fd: number | null;
   #reading: boolean = false;
   #currentRangeIndex: number = 0;
   #readState: ReadState = ReadState.PREFIX;
 
   /**
    * @constructor
-   * @param path The file path.
+   * @param fd The file descriptor.
    * @param ranges The ranges to read.
    * @param options The stream options.
    */
-  constructor(path: string, ranges: Range[], options: Options) {
+  constructor(fd: number, ranges: Range[], options: Options) {
     const { fs, highWaterMark } = options;
 
     super({ highWaterMark });
 
     this.#fs = fs;
-    this.#path = path;
+    this.#fd = fd;
     this.#ranges = ranges;
-  }
-
-  /**
-   * @override
-   * @method _construct
-   * @param callback The callback.
-   */
-  override _construct(callback: Callback): void {
-    this.#fs.open(this.#path, 'r', (openError, fd) => {
-      if (openError == null) {
-        this.#fd = fd;
-      }
-
-      callback(openError);
-    });
   }
 
   /**
@@ -236,9 +220,10 @@ export class ReadStream extends Readable {
       this.#fd = null;
 
       // Close the fd.
-      this.#fs.close(fd, closeError => {
-        callback(error ?? closeError);
-      });
+      close(this.#fs, fd).then(
+        () => callback(error),
+        closeError => callback(error ?? (closeError instanceof Error ? closeError : new Error(String(closeError))))
+      );
     } else {
       callback(error);
     }

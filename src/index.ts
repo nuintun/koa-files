@@ -21,7 +21,12 @@ export function server(root: string, options?: Options): Middleware {
   if (options?.defer) {
     return async (context, next) => {
       await next();
-      await service.respond(context);
+
+      const { body, status } = context;
+
+      if (body == null && status === 404) {
+        await service.respond(context);
+      }
     };
   }
 

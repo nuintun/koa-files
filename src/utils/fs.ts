@@ -14,6 +14,7 @@ interface Callback<T extends unknown[] = []> {
 
 export interface FileSystem {
   close(fd: number, callback?: Callback): void;
+  fstat(fd: number, callback: Callback<[stats: Stats]>): void;
   read<T extends ArrayBufferView>(
     fd: number,
     buffer: T,
@@ -22,20 +23,42 @@ export interface FileSystem {
     position: Position,
     callback: Callback<[bytesRead: number, buffer: T]>
   ): void;
-  stat(path: PathLike, callback: Callback<[stats: Stats]>): void;
+  realpath(path: PathLike, callback: Callback<[resolvedPath: string]>): void;
   open(path: PathLike, flags: OpenMode, callback: Callback<[fd: number]>): void;
 }
 
-/**
- * @function stat
- * @description Get file stats.
- * @param fs The file system to use.
- * @param path The file path.
- */
-export function stat(fs: FileSystem, path: string): Promise<Stats | null> {
+export function realpath(fs: FileSystem, path: string): Promise<string | null> {
   return new Promise(resolve => {
-    fs.stat(path, (error, stats) => {
+    fs.realpath(path, (error, resolvedPath) => {
+      resolve(error != null ? null : resolvedPath);
+    });
+  });
+}
+
+export function open(fs: FileSystem, path: string, flags: number): Promise<number | null> {
+  return new Promise(resolve => {
+    fs.open(path, flags, (error, fd) => {
+      resolve(error != null ? null : fd);
+    });
+  });
+}
+
+export function fstat(fs: FileSystem, fd: number): Promise<Stats | null> {
+  return new Promise(resolve => {
+    fs.fstat(fd, (error, stats) => {
       resolve(error != null ? null : stats);
+    });
+  });
+}
+
+export function close(fs: FileSystem, fd: number): Promise<void> {
+  return new Promise((resolve, reject) => {
+    fs.close(fd, error => {
+      if (error != null) {
+        reject(error);
+      } else {
+        resolve();
+      }
     });
   });
 }
