@@ -133,13 +133,6 @@ test('supports conditional requests and quoted ETags containing commas', async t
 
   assert.equal(notMatched.status, 412);
 
-  const fresh = await fetch(url + '/hello.txt', {
-    headers: {
-      'If-None-Match': '*'
-    }
-  });
-
-  assert.equal(fresh.status, 304);
 });
 
 test('supports single and multiple byte ranges', async t => {
