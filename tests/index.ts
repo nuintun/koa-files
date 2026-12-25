@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
 import Koa from 'koa';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { server } from '../esm/index.js';
 
-async function createRoot(t) {
+async function createRoot(t: TestContext) {
   const directory = await mkdtemp(join(tmpdir(), 'koa-files-'));
   const root = join(directory, 'root');
 
@@ -20,7 +20,7 @@ async function createRoot(t) {
   return { directory, root };
 }
 
-async function listen(t, app) {
+async function listen(t: TestContext, app: Koa) {
   const httpServer = app.listen(0, '127.0.0.1');
 
   await once(httpServer, 'listening');
@@ -37,7 +37,7 @@ async function listen(t, app) {
   return 'http://127.0.0.1:' + address.port;
 }
 
-async function createServer(t, root, options) {
+async function createServer(t: TestContext, root: string, options?: Parameters<typeof server>[1]) {
   const app = new Koa();
 
   app.use(server(root, options));
@@ -52,8 +52,8 @@ test('serves files with expected headers', async t => {
 
   assert.equal(response.status, 200);
   assert.equal(await response.text(), 'hello world');
-  assert.match(response.headers.get('Content-Type'), /^text\/plain/);
-  assert.match(response.headers.get('ETag'), /^W\//);
+  assert.match(response.headers.get('Content-Type') ?? '', /^text\/plain/);
+  assert.match(response.headers.get('ETag') ?? '', /^W\//);
   assert.ok(response.headers.has('Last-Modified'));
   assert.equal(response.headers.get('Accept-Ranges'), 'bytes');
   assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
@@ -162,7 +162,7 @@ test('supports single and multiple byte ranges', async t => {
   });
 
   assert.equal(multiple.status, 206);
-  assert.match(multiple.headers.get('Content-Type'), /^multipart\/byteranges; boundary=/);
+  assert.match(multiple.headers.get('Content-Type') ?? '', /^multipart\/byteranges; boundary=/);
 
   const body = await multiple.text();
 
@@ -246,7 +246,7 @@ test('serves internal symlinks and rejects external and nested external symlinks
     await symlink('external-link', join(root, 'nested-external-link'));
     await symlink('loop-link', join(root, 'loop-link'));
   } catch (error) {
-    if (['EACCES', 'EPERM', 'ENOTSUP'].includes(error.code)) {
+    if (error instanceof Error && 'code' in error && typeof error.code === 'string' && ['EACCES', 'EPERM', 'ENOTSUP'].includes(error.code)) {
       t.skip('Symbolic links are not supported in this environment');
       return;
     }
