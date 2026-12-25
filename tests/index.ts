@@ -341,8 +341,18 @@ test('serves symlinks and allows ignore to filter them', async testContext => {
   const outside = join(directory, 'outside.txt');
 
   await writeFile(outside, 'outside');
-  await symlink(inside, join(root, 'internal-link'));
-  await symlink(outside, join(root, 'external-link'));
+
+  try {
+    await symlink(inside, join(root, 'internal-link'));
+    await symlink(outside, join(root, 'external-link'));
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && typeof error.code === 'string' && ['EACCES', 'EPERM', 'ENOTSUP'].includes(error.code)) {
+      testContext.skip('Symbolic links are not supported in this environment');
+      return;
+    }
+
+    throw error;
+  }
 
   const url = await createServer(testContext, root);
   const internal = await fetch(url + '/internal-link');
