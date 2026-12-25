@@ -178,8 +178,12 @@ export class Service {
       return false;
     }
 
-    // Open file without following a replacement symlink at the final path component.
-    const fd = await open(options.fs, realPath, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+    // Open without blocking on special files or following a replacement symlink.
+    const fd = await open(
+      options.fs,
+      realPath,
+      constants.O_RDONLY | (constants.O_NONBLOCK ?? 0) | (constants.O_NOFOLLOW ?? 0)
+    );
 
     if (fd == null) {
       return false;
@@ -194,6 +198,15 @@ export class Service {
       // Check file stats.
       if (stats == null || !stats.isFile() || hasTrailingSlash(path)) {
         return false;
+      }
+
+      // Verify the opened file itself, not only the path checked before open.
+      if (process.platform === 'linux') {
+        const openedPath = await realpath(options.fs, `/proc/self/fd/${fd}`);
+
+        if (openedPath == null || isOutRoot(openedPath, realRoot)) {
+          return false;
+        }
       }
 
       // Koa response.
