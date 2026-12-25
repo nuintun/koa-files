@@ -324,7 +324,7 @@ test('closes the file descriptor after a client cancels a pending read', async t
     },
     fstat: fs.fstat,
     read(fd, buffer, offset, length, position, callback) {
-      setTimeout(() => fs.read(fd, buffer, offset, length, position, callback), 50);
+      setTimeout(() => fs.read(fd, buffer as Buffer, offset, length, position, callback), 50);
     },
     realpath: fs.realpath,
     open: fs.open
