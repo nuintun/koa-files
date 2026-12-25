@@ -6,12 +6,10 @@ import { Context } from 'koa';
 import fs, { constants, Stats } from 'node:fs';
 import { ReadStream } from './ReadStream';
 import { isFunction } from './utils/type';
-import { FileSystem, close, fstat, open, realpath } from './utils/fs';
+import { FileSystem, close, fstat, open } from './utils/fs';
 import { extname, join, resolve } from 'node:path';
 import { hasTrailingSlash, isOutRoot, unixify } from './utils/path';
 import { createETag, decodeURI, isConditionalGET, isPreconditionFailed, parseRanges } from './utils/http';
-
-const OPEN_FLAGS = constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW;
 
 interface Headers {
   [key: string]: string | string[];
@@ -44,7 +42,6 @@ export interface Options {
  */
 export class Service {
   readonly #root: string;
-  readonly #realRoot: Promise<string | null>;
   readonly #options: Options & {
     fs: FileSystem;
     ignore: IgnoreFunction;
@@ -70,8 +67,6 @@ export class Service {
       headers: isFunction(headers) ? headers : () => headers,
       highWaterMark: isFunction(highWaterMark) ? highWaterMark : () => highWaterMark
     };
-
-    this.#realRoot = realpath(this.#options.fs, this.#root);
   }
 
   /**
@@ -98,9 +93,6 @@ export class Service {
     if (headers) {
       response.set(headers);
     }
-
-    // X-Content-Type-Options.
-    response.set('X-Content-Type-Options', 'nosniff');
 
     // Accept-Ranges.
     if (options.acceptRanges === false) {
@@ -171,21 +163,8 @@ export class Service {
       return false;
     }
 
-    // Get real root and file paths.
-    const realRoot = await this.#realRoot;
-    const realPath = await realpath(options.fs, path);
-
-    // File does not exist or resolves outside root.
-    if (realRoot == null || realPath == null || isOutRoot(realPath, realRoot)) {
-      return false;
-    }
-
-    // Open without blocking on special files or following a replacement symlink.
-    const fd = await open(
-      options.fs,
-      realPath,
-      OPEN_FLAGS
-    );
+    // Open file without blocking on special files.
+    const fd = await open(options.fs, path, OPEN_FLAGS);
 
     if (fd == null) {
       return false;
@@ -202,52 +181,52 @@ export class Service {
         return false;
       }
 
-      // Koa response.
-      const { response } = context;
+    // Koa response.
+    const { response } = context;
 
-      // Setup headers.
-      await this.#setupHeaders(context, path, stats);
+    // Setup headers.
+    await this.#setupHeaders(context, path, stats);
 
-      // Conditional get support.
-      if (isConditionalGET(context)) {
-        // Request precondition failed.
-        if (isPreconditionFailed(context)) {
-          return context.throw(412);
-        }
-
-        // Request fresh (304).
-        if (request.fresh) {
-          // Set status.
-          response.status = 304;
-          // Set body null.
-          response.body = null;
-
-          // File found.
-          return true;
-        }
+    // Conditional get support.
+    if (isConditionalGET(context)) {
+      // Request precondition failed.
+      if (isPreconditionFailed(context)) {
+        return context.throw(412);
       }
 
-      // Head request.
-      if (method === 'HEAD') {
-        // Set Content-Length, koa keeps it and sends no body for HEAD.
-        response.length = stats.size;
+      // Request fresh (304).
+      if (request.fresh) {
+        // Set status.
+        response.status = 304;
+        // Set body null.
+        response.body = null;
 
         // File found.
         return true;
       }
+    }
 
-      // Parsed ranges.
-      const ranges = parseRanges(context, stats);
+    // Head request.
+    if (method === 'HEAD') {
+      // Set Content-Length, koa keeps it and sends no body for HEAD.
+      response.length = stats.size;
 
-      // 416
-      if (ranges === -1) {
-        // koa strips all response headers on error, pass Content-Range via err.headers.
-        return context.throw(416, {
-          headers: {
-            'Content-Range': `bytes */${stats.size}`
-          }
-        });
-      }
+      // File found.
+      return true;
+    }
+
+    // Parsed ranges.
+    const ranges = parseRanges(context, stats);
+
+    // 416
+    if (ranges === -1) {
+      // koa strips all response headers on error, pass Content-Range via err.headers.
+      return context.throw(416, {
+        headers: {
+          'Content-Range': `bytes */${stats.size}`
+        }
+      });
+    }
 
       // Set response body.
       response.body = new ReadStream(fd, ranges, {
