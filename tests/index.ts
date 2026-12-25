@@ -2,12 +2,12 @@
  * @module tests
  */
 
+import Koa from 'koa';
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { once } from 'node:events';
-import Koa from 'koa';
 import { test, type TestContext } from 'node:test';
 const entry = '../esm/index.js';
 const { server }: typeof import('../src/index.ts') = await import(entry);
