@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { once } from 'node:events';
 import Koa from 'koa';
 import { test, type TestContext } from 'node:test';
-import { server } from '../esm/index.js';
+const entry = '../esm/index.js';
+const { server }: typeof import('../src/index.ts') = await import(entry);
 
 async function createRoot(t: TestContext) {
   const directory = await mkdtemp(join(tmpdir(), 'koa-files-'));
