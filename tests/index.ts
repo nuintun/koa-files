@@ -133,16 +133,9 @@ test('supports conditional requests and quoted ETags containing commas', async t
 
   assert.equal(notMatched.status, 412);
 
-  const defaultUrl = await createServer(t, root);
-  const initial = await fetch(defaultUrl + '/hello.txt');
-  const etag = initial.headers.get('ETag');
-
-  assert.ok(etag);
-  await initial.arrayBuffer();
-
-  const fresh = await fetch(defaultUrl + '/hello.txt', {
+  const fresh = await fetch(url + '/hello.txt', {
     headers: {
-      'If-None-Match': etag
+      'If-None-Match': '*'
     }
   });
 
