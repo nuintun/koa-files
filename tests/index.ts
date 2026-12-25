@@ -367,7 +367,12 @@ test('closes the file descriptor when a read operation throws synchronously', as
     open: fs.open
   };
 
-  const url = await createServer(testContext, root, { fs: fileSystem });
+  const app = new Koa();
+
+  app.on('error', () => {});
+  app.use(server(root, { fs: fileSystem }));
+
+  const url = await listen(testContext, app);
 
   await fetch(url + '/hello.txt').catch(() => null);
   await closed;
