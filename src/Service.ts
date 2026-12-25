@@ -202,15 +202,6 @@ export class Service {
         return false;
       }
 
-      // Verify the opened file itself, not only the path checked before open.
-      if (process.platform === 'linux') {
-        const openedPath = await realpath(options.fs, `/proc/self/fd/${fd}`);
-
-        if (openedPath == null || isOutRoot(openedPath, realRoot)) {
-          return false;
-        }
-      }
-
       // Koa response.
       const { response } = context;
 
