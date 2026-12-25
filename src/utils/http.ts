@@ -15,29 +15,10 @@ export interface Range {
   suffix?: Buffer;
 }
 
+const SPLIT_ETAG_RE = /\s*,\s*/;
 const BOUNDARY_SCRATCH = Buffer.allocUnsafeSlow(24);
 const SINGLE_ETAG_RE = /^(?:W\/)?"[ !#-\x7E\x80-\xFF]+"$/;
 
-function splitETags(value: string): string[] {
-  const tags: string[] = [];
-  let quoted = false;
-  let start = 0;
-
-  for (let index = 0; index < value.length; index++) {
-    const character = value[index];
-
-    if (character === '"') {
-      quoted = !quoted;
-    } else if (character === ',' && !quoted) {
-      tags.push(value.slice(start, index).trim());
-      start = index + 1;
-    }
-  }
-
-  tags.push(value.slice(start).trim());
-
-  return tags;
-}
 /**
  * @function decodeURI
  * @description Decode URI component.
@@ -110,7 +91,7 @@ export function isETagMatch(match: string, etag: string, isIfMatch?: boolean): b
   // Check If-Match.
   if (isIfMatch) {
     // If-Match maybe a list of etag.
-    return splitETags(match).includes(etag);
+    return match.split(SPLIT_ETAG_RE).includes(etag);
   }
 
   // Check If-Range.
