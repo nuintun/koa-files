@@ -20,6 +20,9 @@
       "node"
     ],
     "paths": {
+      "koa-files": [
+        "./src/index.ts"
+      ],
       "/*": [
         "./src/*"
       ]
