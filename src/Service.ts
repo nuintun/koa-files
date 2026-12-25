@@ -11,6 +11,8 @@ import { extname, join, resolve } from 'node:path';
 import { hasTrailingSlash, isOutRoot, unixify } from './utils/path';
 import { createETag, decodeURI, isConditionalGET, isPreconditionFailed, parseRanges } from './utils/http';
 
+const OPEN_FLAGS = constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW;
+
 interface Headers {
   [key: string]: string | string[];
 }
@@ -182,7 +184,7 @@ export class Service {
     const fd = await open(
       options.fs,
       realPath,
-      constants.O_RDONLY | (constants.O_NONBLOCK ?? 0) | (constants.O_NOFOLLOW ?? 0)
+      OPEN_FLAGS
     );
 
     if (fd == null) {
