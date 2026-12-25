@@ -3,6 +3,7 @@
  */
 
 import Koa from 'koa';
+import type { Options } from 'koa-files';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
@@ -41,7 +42,7 @@ async function listen(testContext: TestContext, app: Koa): Promise<string> {
   return 'http://127.0.0.1:' + address.port;
 }
 
-async function createServer(testContext: TestContext, root: string, options?: Parameters<typeof server>[1]): Promise<string> {
+async function createServer(testContext: TestContext, root: string, options?: Options): Promise<string> {
   const app = new Koa();
 
   app.use(server(root, options));
