@@ -5,7 +5,9 @@
 import Koa from 'koa';
 import { type Options, server } from 'koa-files';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
+import fs, { renameSync, symlinkSync } from 'node:fs';
 import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -232,6 +234,141 @@ test('defer allows downstream middleware to respond first', async testContext =>
 
   assert.equal(fallback.status, 200);
   assert.equal(await fallback.text(), '');
+});
+
+test('does not block when opening a FIFO', async testContext => {
+  if (process.platform === 'win32') {
+    testContext.skip('Named pipes are not supported by this test');
+    return;
+  }
+
+  const { root } = await createRoot(testContext);
+  const fifoPath = join(root, 'pipe');
+
+  try {
+    execFileSync('mkfifo', [fifoPath]);
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      testContext.skip('mkfifo is not available in this environment');
+      return;
+    }
+
+    throw error;
+  }
+
+  const url = await createServer(testContext, root);
+  const response = await fetch(url + '/pipe', {
+    signal: AbortSignal.timeout(2000)
+  });
+
+  assert.equal(response.status, 404);
+});
+
+test('rejects a file opened outside root after a directory symlink swap', async testContext => {
+  if (process.platform !== 'linux') {
+    testContext.skip('Opened-file path verification uses Linux procfs');
+    return;
+  }
+
+  const { directory, root } = await createRoot(testContext);
+  const nested = join(root, 'nested');
+  const moved = join(root, 'moved');
+  const outside = join(directory, 'outside');
+  const target = join(nested, 'secret.txt');
+
+  await mkdir(nested);
+  await mkdir(outside);
+  await writeFile(target, 'inside');
+  await writeFile(join(outside, 'secret.txt'), 'outside');
+
+  let replaced = false;
+
+  const fileSystem: NonNullable<Options['fs']> = {
+    close: fs.close,
+    fstat: fs.fstat,
+    read: fs.read,
+    realpath: fs.realpath,
+    open(path, flags, callback) {
+      if (!replaced && path === target) {
+        replaced = true;
+        renameSync(nested, moved);
+        symlinkSync(outside, nested, 'dir');
+      }
+
+      fs.open(path, flags, callback);
+    }
+  };
+
+  const url = await createServer(testContext, root, { fs: fileSystem });
+  const response = await fetch(url + '/nested/secret.txt');
+
+  assert.equal(response.status, 404);
+  assert.equal(replaced, true);
+});
+
+test('closes the file descriptor after a client cancels a pending read', async testContext => {
+  const { root } = await createRoot(testContext);
+  let closeCount = 0;
+  let resolveClosed: () => void = () => {};
+  const closed = new Promise<void>(resolve => {
+    resolveClosed = resolve;
+  });
+
+  const fileSystem: NonNullable<Options['fs']> = {
+    close(fd, callback) {
+      fs.close(fd, error => {
+        closeCount++;
+        resolveClosed();
+        callback?.(error);
+      });
+    },
+    fstat: fs.fstat,
+    read(fd, buffer, offset, length, position, callback) {
+      setTimeout(() => fs.read(fd, buffer, offset, length, position, callback), 50);
+    },
+    realpath: fs.realpath,
+    open: fs.open
+  };
+
+  const url = await createServer(testContext, root, { fs: fileSystem });
+  const response = await fetch(url + '/hello.txt');
+
+  await response.body?.cancel();
+  await closed;
+
+  assert.equal(closeCount, 1);
+});
+
+test('closes the file descriptor when a read operation throws synchronously', async testContext => {
+  const { root } = await createRoot(testContext);
+  let closeCount = 0;
+  let resolveClosed: () => void = () => {};
+  const closed = new Promise<void>(resolve => {
+    resolveClosed = resolve;
+  });
+
+  const fileSystem: NonNullable<Options['fs']> = {
+    close(fd, callback) {
+      fs.close(fd, error => {
+        closeCount++;
+        resolveClosed();
+        callback?.(error);
+      });
+    },
+    fstat: fs.fstat,
+    read() {
+      throw new Error('read failed');
+    },
+    realpath: fs.realpath,
+    open: fs.open
+  };
+
+  const url = await createServer(testContext, root, { fs: fileSystem });
+
+  await fetch(url + '/hello.txt').catch(() => null);
+  await closed;
+
+  assert.equal(closeCount, 1);
 });
 
 test('serves internal symlinks and rejects external and nested external symlinks', async testContext => {
