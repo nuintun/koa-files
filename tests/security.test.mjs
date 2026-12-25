@@ -13,13 +13,25 @@ test('serves internal symlinks and rejects symlinks outside root', async t => {
   const outside = join(directory, 'outside.txt');
   const inside = join(root, 'inside.txt');
 
+  t.after(() => rm(directory, { recursive: true, force: true }));
+
   await mkdir(root);
   await writeFile(inside, 'inside');
   await writeFile(outside, 'outside');
-  await symlink(inside, join(root, 'internal-link'));
-  await symlink(outside, join(root, 'external-link'));
-  await symlink('external-link', join(root, 'nested-external-link'));
-  await symlink('loop-link', join(root, 'loop-link'));
+
+  try {
+    await symlink(inside, join(root, 'internal-link'));
+    await symlink(outside, join(root, 'external-link'));
+    await symlink('external-link', join(root, 'nested-external-link'));
+    await symlink('loop-link', join(root, 'loop-link'));
+  } catch (error) {
+    if (error.code === 'EPERM' || error.code === 'ENOTSUP') {
+      t.skip('Symbolic links are not supported in this environment');
+      return;
+    }
+
+    throw error;
+  }
 
   const app = new Koa();
   app.use(
@@ -37,7 +49,6 @@ test('serves internal symlinks and rejects symlinks outside root', async t => {
     await new Promise((resolve, reject) => {
       httpServer.close(error => error == null ? resolve() : reject(error));
     });
-    await rm(directory, { recursive: true, force: true });
   });
 
   const address = httpServer.address();
