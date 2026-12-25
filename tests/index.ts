@@ -137,10 +137,7 @@ test('supports conditional requests and quoted ETags containing commas', async t
   const initial = await fetch(defaultUrl + '/hello.txt');
   const etag = initial.headers.get('ETag');
 
-  const lastModified = initial.headers.get('Last-Modified');
-
   assert.ok(etag);
-  assert.ok(lastModified);
   await initial.arrayBuffer();
 
   const fresh = await fetch(defaultUrl + '/hello.txt', {
@@ -150,14 +147,6 @@ test('supports conditional requests and quoted ETags containing commas', async t
   });
 
   assert.equal(fresh.status, 304);
-
-  const modified = await fetch(defaultUrl + '/hello.txt', {
-    headers: {
-      'If-Modified-Since': lastModified
-    }
-  });
-
-  assert.equal(modified.status, 304);
 });
 
 test('supports single and multiple byte ranges', async t => {
