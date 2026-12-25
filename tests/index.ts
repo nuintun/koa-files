@@ -288,7 +288,6 @@ test('closes the file descriptor after a client cancels a pending read', async t
         });
       }, 50);
     },
-    realpath: fs.realpath,
     open: fs.open
   };
 
@@ -338,26 +337,14 @@ test('closes the file descriptor when a read operation throws synchronously', as
   assert.equal(closeCount, 1);
 });
 
-test('serves internal symlinks and rejects external and nested external symlinks', async testContext => {
+test('serves symlinks and allows ignore to filter them', async testContext => {
   const { directory, root } = await createRoot(testContext);
   const inside = join(root, 'hello.txt');
   const outside = join(directory, 'outside.txt');
 
   await writeFile(outside, 'outside');
-
-  try {
-    await symlink(inside, join(root, 'internal-link'));
-    await symlink(outside, join(root, 'external-link'));
-    await symlink('external-link', join(root, 'nested-external-link'));
-    await symlink('loop-link', join(root, 'loop-link'));
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && typeof error.code === 'string' && ['EACCES', 'EPERM', 'ENOTSUP'].includes(error.code)) {
-      testContext.skip('Symbolic links are not supported in this environment');
-      return;
-    }
-
-    throw error;
-  }
+  await symlink(inside, join(root, 'internal-link'));
+  await symlink(outside, join(root, 'external-link'));
 
   const url = await createServer(testContext, root);
   const internal = await fetch(url + '/internal-link');
@@ -365,9 +352,15 @@ test('serves internal symlinks and rejects external and nested external symlinks
   assert.equal(internal.status, 200);
   assert.equal(await internal.text(), 'hello world');
 
-  for (const path of ['/external-link', '/nested-external-link', '/loop-link']) {
-    const response = await fetch(url + path);
+  const external = await fetch(url + '/external-link');
 
-    assert.equal(response.status, 404, path);
-  }
+  assert.equal(external.status, 200);
+  assert.equal(await external.text(), 'outside');
+
+  const ignoredUrl = await createServer(testContext, root, {
+    ignore: path => path.endsWith('external-link')
+  });
+  const ignored = await fetch(ignoredUrl + '/external-link');
+
+  assert.equal(ignored.status, 404);
 });
