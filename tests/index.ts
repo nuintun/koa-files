@@ -9,14 +9,13 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
-const entry = '../esm/index.js';
-const { server }: typeof import('../src/index.ts') = await import(entry);
+const { server }: typeof import('koa-files') = await import('koa-files');
 
-async function createRoot(t: TestContext): Promise<{ directory: string; root: string }> {
+async function createRoot(testContext: TestContext): Promise<{ directory: string; root: string }> {
   const directory = await mkdtemp(join(tmpdir(), 'koa-files-'));
   const root = join(directory, 'root');
 
-  t.after(() => rm(directory, { recursive: true, force: true }));
+  testContext.after(() => rm(directory, { recursive: true, force: true }));
 
   await mkdir(root);
   await writeFile(join(root, 'hello.txt'), 'hello world');
@@ -25,12 +24,12 @@ async function createRoot(t: TestContext): Promise<{ directory: string; root: st
   return { directory, root };
 }
 
-async function listen(t: TestContext, app: Koa): Promise<string> {
+async function listen(testContext: TestContext, app: Koa): Promise<string> {
   const httpServer = app.listen(0, '127.0.0.1');
 
   await once(httpServer, 'listening');
 
-  t.after(() => new Promise<void>((resolve, reject) => {
+  testContext.after(() => new Promise<void>((resolve, reject) => {
     httpServer.close(error => error == null ? resolve() : reject(error));
     httpServer.closeAllConnections();
   }));
@@ -42,17 +41,17 @@ async function listen(t: TestContext, app: Koa): Promise<string> {
   return 'http://127.0.0.1:' + address.port;
 }
 
-async function createServer(t: TestContext, root: string, options?: Parameters<typeof server>[1]): Promise<string> {
+async function createServer(testContext: TestContext, root: string, options?: Parameters<typeof server>[1]): Promise<string> {
   const app = new Koa();
 
   app.use(server(root, options));
 
-  return listen(t, app);
+  return listen(testContext, app);
 }
 
-test('serves files with expected headers', async t => {
-  const { root } = await createRoot(t);
-  const url = await createServer(t, root);
+test('serves files with expected headers', async testContext => {
+  const { root } = await createRoot(testContext);
+  const url = await createServer(testContext, root);
   const response = await fetch(url + '/hello.txt');
 
   assert.equal(response.status, 200);
@@ -64,9 +63,9 @@ test('serves files with expected headers', async t => {
   assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
 });
 
-test('supports HEAD without a response body', async t => {
-  const { root } = await createRoot(t);
-  const url = await createServer(t, root);
+test('supports HEAD without a response body', async testContext => {
+  const { root } = await createRoot(testContext);
+  const url = await createServer(testContext, root);
   const response = await fetch(url + '/hello.txt', { method: 'HEAD' });
 
   assert.equal(response.status, 200);
@@ -74,8 +73,8 @@ test('supports HEAD without a response body', async t => {
   assert.equal(await response.text(), '');
 });
 
-test('passes unsupported methods to downstream middleware', async t => {
-  const { root } = await createRoot(t);
+test('passes unsupported methods to downstream middleware', async testContext => {
+  const { root } = await createRoot(testContext);
   const app = new Koa();
 
   app.use(server(root));
@@ -84,18 +83,18 @@ test('passes unsupported methods to downstream middleware', async t => {
     context.body = 'method not allowed';
   });
 
-  const url = await listen(t, app);
+  const url = await listen(testContext, app);
   const response = await fetch(url + '/hello.txt', { method: 'POST' });
 
   assert.equal(response.status, 405);
   assert.equal(await response.text(), 'method not allowed');
 });
 
-test('returns 404 for missing files, directories and paths outside root', async t => {
-  const { root } = await createRoot(t);
+test('returns 404 for missing files, directories and paths outside root', async testContext => {
+  const { root } = await createRoot(testContext);
   await mkdir(join(root, 'directory'));
 
-  const url = await createServer(t, root);
+  const url = await createServer(testContext, root);
 
   for (const path of ['/missing.txt', '/directory/', '/%2e%2e%2foutside.txt', '/hello.txt/']) {
     const response = await fetch(url + path);
@@ -104,17 +103,17 @@ test('returns 404 for missing files, directories and paths outside root', async 
   }
 });
 
-test('returns 400 for paths containing null bytes', async t => {
-  const { root } = await createRoot(t);
-  const url = await createServer(t, root);
+test('returns 400 for paths containing null bytes', async testContext => {
+  const { root } = await createRoot(testContext);
+  const url = await createServer(testContext, root);
   const response = await fetch(url + '/hello%00.txt');
 
   assert.equal(response.status, 400);
 });
 
-test('supports conditional requests and quoted ETags containing commas', async t => {
-  const { root } = await createRoot(t);
-  const url = await createServer(t, root, {
+test('supports conditional requests and quoted ETags containing commas', async testContext => {
+  const { root } = await createRoot(testContext);
+  const url = await createServer(testContext, root, {
     headers: {
       ETag: '"file,tag"'
     }
@@ -138,9 +137,9 @@ test('supports conditional requests and quoted ETags containing commas', async t
   assert.equal(notMatched.status, 412);
 });
 
-test('supports single and multiple byte ranges', async t => {
-  const { root } = await createRoot(t);
-  const url = await createServer(t, root);
+test('supports single and multiple byte ranges', async testContext => {
+  const { root } = await createRoot(testContext);
+  const url = await createServer(testContext, root);
 
   const single = await fetch(url + '/hello.txt', {
     headers: {
@@ -167,9 +166,9 @@ test('supports single and multiple byte ranges', async t => {
   assert.match(body, /rld/);
 });
 
-test('returns 416 for unsatisfiable byte ranges', async t => {
-  const { root } = await createRoot(t);
-  const url = await createServer(t, root);
+test('returns 416 for unsatisfiable byte ranges', async testContext => {
+  const { root } = await createRoot(testContext);
+  const url = await createServer(testContext, root);
   const response = await fetch(url + '/hello.txt', {
     headers: {
       Range: 'bytes=99-100'
@@ -180,9 +179,9 @@ test('returns 416 for unsatisfiable byte ranges', async t => {
   assert.equal(response.headers.get('Content-Range'), 'bytes */11');
 });
 
-test('can disable byte ranges', async t => {
-  const { root } = await createRoot(t);
-  const url = await createServer(t, root, { acceptRanges: false });
+test('can disable byte ranges', async testContext => {
+  const { root } = await createRoot(testContext);
+  const url = await createServer(testContext, root, { acceptRanges: false });
   const response = await fetch(url + '/hello.txt', {
     headers: {
       Range: 'bytes=1-3'
@@ -194,9 +193,9 @@ test('can disable byte ranges', async t => {
   assert.equal(await response.text(), 'hello world');
 });
 
-test('supports ignore and dynamic headers', async t => {
-  const { root } = await createRoot(t);
-  const url = await createServer(t, root, {
+test('supports ignore and dynamic headers', async testContext => {
+  const { root } = await createRoot(testContext);
+  const url = await createServer(testContext, root, {
     ignore: path => path.endsWith('empty.txt'),
     headers: path => ({
       'X-Served-File': path.endsWith('hello.txt') ? 'hello' : 'other'
@@ -212,8 +211,8 @@ test('supports ignore and dynamic headers', async t => {
   assert.equal(response.headers.get('X-Served-File'), 'hello');
 });
 
-test('defer allows downstream middleware to respond first', async t => {
-  const { root } = await createRoot(t);
+test('defer allows downstream middleware to respond first', async testContext => {
+  const { root } = await createRoot(testContext);
   const app = new Koa();
 
   app.use(server(root, { defer: true }));
@@ -223,7 +222,7 @@ test('defer allows downstream middleware to respond first', async t => {
     }
   });
 
-  const url = await listen(t, app);
+  const url = await listen(testContext, app);
   const response = await fetch(url + '/hello.txt');
 
   assert.equal(response.status, 200);
@@ -235,8 +234,8 @@ test('defer allows downstream middleware to respond first', async t => {
   assert.equal(await fallback.text(), '');
 });
 
-test('serves internal symlinks and rejects external and nested external symlinks', async t => {
-  const { directory, root } = await createRoot(t);
+test('serves internal symlinks and rejects external and nested external symlinks', async testContext => {
+  const { directory, root } = await createRoot(testContext);
   const inside = join(root, 'hello.txt');
   const outside = join(directory, 'outside.txt');
 
@@ -249,14 +248,14 @@ test('serves internal symlinks and rejects external and nested external symlinks
     await symlink('loop-link', join(root, 'loop-link'));
   } catch (error) {
     if (error instanceof Error && 'code' in error && typeof error.code === 'string' && ['EACCES', 'EPERM', 'ENOTSUP'].includes(error.code)) {
-      t.skip('Symbolic links are not supported in this environment');
+      testContext.skip('Symbolic links are not supported in this environment');
       return;
     }
 
     throw error;
   }
 
-  const url = await createServer(t, root);
+  const url = await createServer(testContext, root);
   const internal = await fetch(url + '/internal-link');
 
   assert.equal(internal.status, 200);
