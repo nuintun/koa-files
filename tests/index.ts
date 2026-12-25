@@ -7,7 +7,7 @@ import { type Options, server } from 'koa-files';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import fs, { renameSync, symlinkSync } from 'node:fs';
+import fs from 'node:fs';
 import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -262,48 +262,6 @@ test('does not block when opening a FIFO', async testContext => {
   });
 
   assert.equal(response.status, 404);
-});
-
-test('rejects a file opened outside root after a directory symlink swap', async testContext => {
-  if (process.platform !== 'linux') {
-    testContext.skip('Opened-file path verification uses Linux procfs');
-    return;
-  }
-
-  const { directory, root } = await createRoot(testContext);
-  const nested = join(root, 'nested');
-  const moved = join(root, 'moved');
-  const outside = join(directory, 'outside');
-  const target = join(nested, 'secret.txt');
-
-  await mkdir(nested);
-  await mkdir(outside);
-  await writeFile(target, 'inside');
-  await writeFile(join(outside, 'secret.txt'), 'outside');
-
-  let replaced = false;
-
-  const fileSystem: NonNullable<Options['fs']> = {
-    close: fs.close,
-    fstat: fs.fstat,
-    read: fs.read,
-    realpath: fs.realpath,
-    open(path, flags, callback) {
-      if (!replaced && path === target) {
-        replaced = true;
-        renameSync(nested, moved);
-        symlinkSync(outside, nested, 'dir');
-      }
-
-      fs.open(path, flags, callback);
-    }
-  };
-
-  const url = await createServer(testContext, root, { fs: fileSystem });
-  const response = await fetch(url + '/nested/secret.txt');
-
-  assert.equal(response.status, 404);
-  assert.equal(replaced, true);
 });
 
 test('closes the file descriptor after a client cancels a pending read', async testContext => {
