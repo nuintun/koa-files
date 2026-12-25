@@ -26,7 +26,7 @@ async function listen(t: TestContext, app: Koa) {
 
   await once(httpServer, 'listening');
 
-  t.after(() => new Promise((resolve, reject) => {
+  t.after(() => new Promise<void>((resolve, reject) => {
     httpServer.close(error => error == null ? resolve() : reject(error));
     httpServer.closeAllConnections();
   }));
