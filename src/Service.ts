@@ -191,7 +191,7 @@ export class Service {
       return false;
     }
 
-    let fileDescriptor: number | null = fd;
+    let transferred = false;
 
     try {
       // File stats from the opened file descriptor.
@@ -264,13 +264,13 @@ export class Service {
         highWaterMark: await options.highWaterMark(path, stats)
       });
 
-      fileDescriptor = null;
+      transferred = true;
 
       // File found.
       return true;
     } finally {
-      if (fileDescriptor != null) {
-        await close(options.fs, fileDescriptor);
+      if (!transferred) {
+        await close(options.fs, fd);
       }
     }
   }
