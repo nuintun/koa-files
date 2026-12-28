@@ -317,11 +317,12 @@ test('closes the file descriptor after a client cancels a pending read', async t
 
   const url = await listen(testContext, app);
   const request = get(url + '/hello.txt');
-  const [response] = await once(request, 'response');
+
+  request.on('error', () => {});
 
   await readStarted;
 
-  response.destroy();
+  request.destroy();
 
   await clientClosed;
   finishRead?.();
