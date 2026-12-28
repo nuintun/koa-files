@@ -5,6 +5,7 @@
 import { Context } from 'koa';
 import fs, { constants, Stats } from 'node:fs';
 import { ReadStream } from './ReadStream';
+import { isFunction } from './utils/type';
 import { FileSystem, close, fstat, open } from './utils/fs';
 import { extname, join, resolve } from 'node:path';
 import { hasTrailingSlash, isOutRoot, unixify } from './utils/path';
@@ -64,9 +65,9 @@ export class Service {
     this.#options = {
       ...options,
       fs: options.fs ?? fs,
-      ignore: typeof ignore === 'function' ? ignore : () => false,
-      headers: typeof headers === 'function' ? headers : () => headers,
-      highWaterMark: typeof highWaterMark === 'function' ? highWaterMark : () => highWaterMark
+      ignore: isFunction(ignore) ? ignore : () => false,
+      headers: isFunction(headers) ? headers : () => headers,
+      highWaterMark: isFunction(highWaterMark) ? highWaterMark : () => highWaterMark
     };
   }
 
