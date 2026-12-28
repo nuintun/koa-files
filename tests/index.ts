@@ -24,8 +24,6 @@ async function createRoot(context: TestContext): Promise<{ directory: string; ro
   context.after(() => rm(directory, { recursive: true, force: true }));
 
   await mkdir(root);
-  await writeFile(join(root, 'hello.txt'), 'hello world');
-  await writeFile(join(root, 'empty.txt'), '');
 
   return { directory, root };
 }
@@ -381,6 +379,7 @@ test('serves symlinks and allows ignore to filter them', async context => {
   const inside = join(root, 'hello.txt');
   const outside = join(directory, 'outside.txt');
 
+  await writeFile(inside, 'hello world');
   await writeFile(outside, 'outside');
 
   try {
