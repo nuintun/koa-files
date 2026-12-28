@@ -2,28 +2,22 @@
  * @module fs
  */
 
-import { PathLike, Stats } from 'node:fs';
+import type { PathLike, Stats } from 'node:fs';
 
-type Position = number | bigint | null;
-
-type OpenMode = string | number | undefined;
-
-interface Callback<T extends unknown[] = []> {
-  (error?: Error | null, ...rest: T): void;
-}
+type Callback<T extends unknown[] = []> = (error: NodeJS.ErrnoException | null, ...rest: T) => void;
 
 export interface FileSystem {
-  close(fd: number, callback?: Callback): void;
+  close(fd: number, callback: (error?: NodeJS.ErrnoException | null) => void): void;
   fstat(fd: number, callback: Callback<[stats: Stats]>): void;
   read<T extends ArrayBufferView>(
     fd: number,
     buffer: T,
     offset: number,
     length: number,
-    position: Position,
+    position: number | null,
     callback: Callback<[bytesRead: number, buffer: T]>
   ): void;
-  open(path: PathLike, flags: OpenMode, callback: Callback<[fd: number]>): void;
+  open(path: PathLike, flags: string | number, callback: Callback<[fd: number]>): void;
 }
 
 export function open(fs: FileSystem, path: string, flags: number): Promise<number | null> {
