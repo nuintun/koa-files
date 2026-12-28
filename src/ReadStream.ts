@@ -31,9 +31,6 @@ export class ReadStream extends Readable {
   #bytesRead: number = 0;
   #fd: number | null;
   #reading: boolean = false;
-  #processing: boolean = false;
-  #destroyError: Error | null = null;
-  #destroyCallback: Callback | null = null;
   #currentRangeIndex: number = 0;
   #readState: ReadState = ReadState.PREFIX;
 
@@ -166,30 +163,18 @@ export class ReadStream extends Readable {
           } else if (bytesRead !== bytesToRead) {
             this.destroy(new RangeError('invalid read operation'));
           } else {
-            const processing = !this.#processing;
+            this.#bytesRead += bytesRead;
 
-            if (processing) {
-              this.#processing = true;
+            // file range read completed.
+            if (bytesRead < size) {
+              this.#bytesRead = 0;
+              this.#readState = ReadState.SUFFIX;
             }
 
-            try {
-              this.#bytesRead += bytesRead;
+            this.push(buffer);
 
-              // file range read completed.
-              if (bytesRead < size) {
-                this.#bytesRead = 0;
-                this.#readState = ReadState.SUFFIX;
-              }
-
-              this.push(buffer);
-
-              if (!this.destroyed && bytesRead < size) {
-                this.#readPadding(fd, range, size - bytesRead);
-              }
-            } finally {
-              if (processing) {
-                this.#endProcessing();
-              }
+            if (!this.destroyed && bytesRead < size) {
+              this.#readPadding(fd, range, size - bytesRead);
             }
           }
         });
@@ -211,46 +196,25 @@ export class ReadStream extends Readable {
    * @param size The number of bytes to read.
    */
   override _read(size: number): void {
-    if (!this.#reading && !this.#processing) {
-      this.#processing = true;
+    if (!this.#reading) {
+      const fd = this.#fd;
+      const range = this.#getRange();
 
-      try {
-        const fd = this.#fd;
-        const range = this.#getRange();
-
-        // If fd or range is null, finish stream.
-        if (fd == null || range == null) {
-          this.push(null);
-        } else {
-          // Read bytes from range.
-          switch (this.#readState) {
-            case ReadState.PREFIX:
-            case ReadState.SUFFIX:
-              this.#readPadding(fd, range, size);
-              break;
-            case ReadState.RANGE:
-              this.#readFileRange(fd, range, size);
-              break;
-          }
+      // If fd or range is null, finish stream.
+      if (fd == null || range == null) {
+        this.push(null);
+      } else {
+        // Read bytes from range.
+        switch (this.#readState) {
+          case ReadState.PREFIX:
+          case ReadState.SUFFIX:
+            this.#readPadding(fd, range, size);
+            break;
+          case ReadState.RANGE:
+            this.#readFileRange(fd, range, size);
+            break;
         }
-      } finally {
-        this.#endProcessing();
       }
-    }
-  }
-
-  /**
-   * @private
-   * @method #endProcessing
-   */
-  #endProcessing(): void {
-    this.#processing = false;
-
-    const callback = this.#destroyCallback;
-
-    if (callback != null) {
-      this.#destroyCallback = null;
-      this.#dispose(this.#destroyError, callback);
     }
   }
 
@@ -288,9 +252,6 @@ export class ReadStream extends Readable {
       this.once(DISPOSE_EVENT, disposeError => {
         this.#dispose(error ?? disposeError, callback);
       });
-    } else if (this.#processing) {
-      this.#destroyError = error;
-      this.#destroyCallback = callback;
     } else {
       this.#dispose(error, callback);
     }
