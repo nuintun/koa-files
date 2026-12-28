@@ -28,8 +28,8 @@ export class ReadStream extends Readable {
   readonly #fs: FileSystem;
   readonly #ranges: Range[];
 
-  #bytesRead: number = 0;
   #fd: number | null;
+  #bytesRead: number = 0;
   #reading: boolean = false;
   #currentRangeIndex: number = 0;
   #readState: ReadState = ReadState.PREFIX;

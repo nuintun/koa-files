@@ -3,11 +3,11 @@
  */
 
 import { Context } from 'koa';
-import fs, { constants, Stats } from 'node:fs';
 import { ReadStream } from './ReadStream';
 import { isFunction } from './utils/type';
-import { FileSystem, close, fstat, open } from './utils/fs';
+import fs, { constants, Stats } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
+import { close, FileSystem, fstat, open } from './utils/fs';
 import { hasTrailingSlash, isOutRoot, unixify } from './utils/path';
 import { createETag, decodeURI, isConditionalGET, isPreconditionFailed, parseRanges } from './utils/http';
 

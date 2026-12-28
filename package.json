@@ -2,6 +2,33 @@
   "name": "koa-files",
   "version": "5.0.2",
   "description": "A static files serving middleware for koa.",
+  "keywords": [
+    "koa",
+    "middleware",
+    "multipart",
+    "send",
+    "serve",
+    "server",
+    "service",
+    "static"
+  ],
+  "homepage": "https://github.com/nuintun/koa-files#readme",
+  "bugs": {
+    "url": "https://github.com/nuintun/koa-files/issues"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "nuintun",
+    "email": "nuintun@qq.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nuintun/koa-files.git"
+  },
+  "files": [
+    "cjs",
+    "esm"
+  ],
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -11,36 +38,6 @@
       "default": "./esm/index.js"
     }
   },
-  "files": [
-    "cjs",
-    "esm"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/nuintun/koa-files.git"
-  },
-  "keywords": [
-    "koa",
-    "send",
-    "serve",
-    "server",
-    "static",
-    "service",
-    "multipart",
-    "middleware"
-  ],
-  "engines": {
-    "node": ">=18"
-  },
-  "author": {
-    "name": "nuintun",
-    "email": "nuintun@qq.com"
-  },
-  "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/nuintun/koa-files/issues"
-  },
-  "homepage": "https://github.com/nuintun/koa-files#readme",
   "scripts": {
     "lint": "tsc --noEmit",
     "pretest": "pnpm build",
@@ -65,13 +62,16 @@
     "@types/node": "^26.6.12",
     "@types/range-parser": "^1.2.7",
     "dts-paths": "^2.2.3",
-    "koa": "^3.3.0",
-    "rimraf": "^6.1.5",
-    "rollup": "^4.71.0",
-    "typescript": "^6.0.3",
-    "oxfmt": "^0.83.0"
+    "koa": "^3.3.1",
+    "oxfmt": "^0.84.0",
+    "rimraf": "^6.1.6",
+    "rollup": "^5.2.1",
+    "typescript": "^6.0.3"
   },
   "peerDependencies": {
     "koa": ">=2.0.0"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

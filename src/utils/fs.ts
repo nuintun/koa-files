@@ -5,13 +5,14 @@
 import type { PathLike, Stats } from 'node:fs';
 
 type Callback<T extends unknown[] = []> = (
+  // Error, or null if successful.
   error: NodeJS.ErrnoException | null,
+  // Additional callback arguments.
   ...args: T
 ) => void;
 
 export interface FileSystem {
   close(fd: number, callback: Callback): void;
-  fstat(fd: number, callback: Callback<[stats: Stats]>): void;
   read<T extends ArrayBufferView>(
     fd: number,
     buffer: T,
@@ -20,6 +21,7 @@ export interface FileSystem {
     position: number | null,
     callback: Callback<[bytesRead: number, buffer: T]>
   ): void;
+  fstat(fd: number, callback: Callback<[stats: Stats]>): void;
   open(path: PathLike, flags: string | number, callback: Callback<[fd: number]>): void;
 }
 

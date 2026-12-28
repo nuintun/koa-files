@@ -3,17 +3,17 @@
  */
 
 import Koa from 'koa';
-import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { once } from 'node:events';
 import fs from 'node:fs';
 import { get } from 'node:http';
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { once } from 'node:events';
+import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { server, type Options } from 'koa-files';
+import { execFileSync } from 'node:child_process';
 import { test, type TestContext } from 'node:test';
-import { type Options, server } from 'koa-files';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -21,11 +21,19 @@ async function createRoot(context: TestContext): Promise<{ directory: string; ro
   const directory = await mkdtemp(join(tmpdir(), 'koa-files-'));
   const root = join(directory, 'root');
 
-  context.after(() => rm(directory, { recursive: true, force: true }));
+  context.after(() => {
+    return rm(directory, {
+      recursive: true,
+      force: true
+    });
+  });
 
   await mkdir(root);
 
-  return { directory, root };
+  return {
+    directory,
+    root
+  };
 }
 
 async function listen(context: TestContext, app: Koa): Promise<string> {
@@ -33,10 +41,19 @@ async function listen(context: TestContext, app: Koa): Promise<string> {
 
   await once(httpServer, 'listening');
 
-  context.after(() => new Promise<void>((resolve, reject) => {
-    httpServer.close(error => error == null ? resolve() : reject(error));
-    httpServer.closeAllConnections();
-  }));
+  context.after(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        httpServer.close(error => {
+          if (error == null) {
+            return resolve;
+          }
+
+          return reject(error);
+        });
+        httpServer.closeAllConnections();
+      })
+  );
 
   const address = httpServer.address();
 
@@ -70,7 +87,7 @@ test('supports HEAD without a response body', async context => {
   const response = await fetch(url + '/index.http', { method: 'HEAD' });
 
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get('Content-Length'), String((await readFile(join(root, 'index.http'))).byteLength));
+  assert.equal(response.headers.get('Content-Length'), `${(await readFile(join(root, 'index.http'))).byteLength}`);
   assert.equal(await response.text(), '');
 });
 
