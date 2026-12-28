@@ -46,7 +46,7 @@ async function listen(context: TestContext, app: Koa): Promise<string> {
       new Promise<void>((resolve, reject) => {
         httpServer.close(error => {
           if (error == null) {
-            return resolve;
+            return resolve();
           }
 
           return reject(error);
