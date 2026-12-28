@@ -271,6 +271,11 @@ test('closes the file descriptor after a client cancels a pending read', async t
     resolveClosed = resolve;
   });
 
+  let resolveClientClosed: () => void = () => {};
+  const clientClosed = new Promise<void>(resolve => {
+    resolveClientClosed = resolve;
+  });
+
   let resolveReadStarted: () => void = () => {};
   let finishRead: (() => void) | undefined;
   const readStarted = new Promise<void>(resolve => {
@@ -297,13 +302,26 @@ test('closes the file descriptor after a client cancels a pending read', async t
     open: fs.open
   };
 
-  const url = await createServer(testContext, root, { fs: fileSystem });
+  const app = new Koa();
+
+  app.use(async (context, next) => {
+    context.res.once('close', () => {
+      if (!context.res.writableFinished) {
+        resolveClientClosed();
+      }
+    });
+    await next();
+  });
+  app.use(server(root, { fs: fileSystem }));
+
+  const url = await listen(testContext, app);
   const response = await fetch(url + '/hello.txt');
 
   await readStarted;
 
   const cancelled = response.body?.cancel();
 
+  await clientClosed;
   finishRead?.();
 
   await cancelled;
@@ -329,7 +347,7 @@ test('closes the file descriptor when a read operation fails', async testContext
       });
     },
     fstat: fs.fstat,
-    read(fd, buffer, offset, length, position, callback) {
+    read(_fd, buffer, _offset, _length, _position, callback) {
       setImmediate(() => {
         callback(new Error('read failed'), 0, buffer);
       });
