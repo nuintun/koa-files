@@ -299,7 +299,7 @@ test('closes the file descriptor after a client cancels a pending read', async t
   assert.equal(closeCount, 1);
 });
 
-test('closes the file descriptor when a read operation throws synchronously', async testContext => {
+test('closes the file descriptor when a read operation fails', async testContext => {
   const { root } = await createRoot(testContext);
   let closeCount = 0;
   let resolveClosed: () => void = () => {};
@@ -316,8 +316,10 @@ test('closes the file descriptor when a read operation throws synchronously', as
       });
     },
     fstat: fs.fstat,
-    read() {
-      throw new Error('read failed');
+    read(fd, buffer, offset, length, position, callback) {
+      setImmediate(() => {
+        callback(new Error('read failed'), 0, buffer);
+      });
     },
     open: fs.open
   };
