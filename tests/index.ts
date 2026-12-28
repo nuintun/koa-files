@@ -405,7 +405,7 @@ test('does not repeat a file read when a data handler reads synchronously', asyn
     open: fs.open
   };
 
-  const stream = new ReadStream(1, [{ offset: 0, length: 6 }], {
+  const stream = new ReadStream(1, [{ offset: 0, length: 6, prefix: Buffer.from('['), suffix: Buffer.from(']') }], {
     fs: fileSystem,
     highWaterMark: 2
   });
@@ -424,7 +424,7 @@ test('does not repeat a file read when a data handler reads synchronously', asyn
   await ended;
   await closed;
 
-  assert.equal(body, 'abcdef');
+  assert.equal(body, '[abcdef]');
   assert.deepEqual(positions, [0, 2, 4]);
   assert.equal(closeCount, 1);
 });
