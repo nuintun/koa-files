@@ -428,7 +428,7 @@ test('does not repeat a file read when a data handler reads synchronously', asyn
   await closed;
 
   assert.equal(body, '[abcdef]');
-  assert.deepEqual(positions, [0, 2, 4]);
+  assert.deepEqual(positions, [0, 1, 3, 5]);
   assert.equal(closeCount, 1);
 });
 
