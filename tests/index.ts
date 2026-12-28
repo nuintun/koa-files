@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
+import { get } from 'node:http';
 import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -315,16 +316,16 @@ test('closes the file descriptor after a client cancels a pending read', async t
   app.use(server(root, { fs: fileSystem }));
 
   const url = await listen(testContext, app);
-  const response = await fetch(url + '/hello.txt');
+  const request = get(url + '/hello.txt');
+  const [response] = await once(request, 'response');
 
   await readStarted;
 
-  const cancelled = response.body?.cancel();
+  response.destroy();
 
   await clientClosed;
   finishRead?.();
 
-  await cancelled;
   await closed;
 
   assert.equal(closeCount, 1);
