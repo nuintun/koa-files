@@ -1,6 +1,5 @@
 # koa-files
 
-<!-- prettier-ignore -->
 > A static files serving middleware for koa.
 >
 > [![NPM Version][npm-image]][npm-url]
