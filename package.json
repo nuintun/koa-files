@@ -51,7 +51,7 @@
     "build:esm": "rollup -c tools/rollup.esm.ts",
     "build:fix-types": "node tools/fix-types.ts",
     "build": "pnpm clean && pnpm build:main && pnpm format",
-    "format": "prettier --write . --ignore-path .prettierignore",
+    "format": "oxfmt --no-ignore=vcs",
     "build:main": "pnpm build:cjs && pnpm build:esm && pnpm build:fix-types"
   },
   "dependencies": {
@@ -66,10 +66,10 @@
     "@types/range-parser": "^1.2.7",
     "dts-paths": "^2.2.3",
     "koa": "^3.3.0",
-    "prettier": "^3.10.3",
     "rimraf": "^6.1.5",
     "rollup": "^4.71.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "oxfmt": "^0.83.0"
   },
   "peerDependencies": {
     "koa": ">=2.0.0"
