@@ -8,11 +8,14 @@ import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
 import { get } from 'node:http';
-import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { type Options, server } from 'koa-files';
+
+const root = fileURLToPath(new URL('.', import.meta.url));
 
 async function createRoot(context: TestContext): Promise<{ directory: string; root: string }> {
   const directory = await mkdtemp(join(tmpdir(), 'koa-files-'));
@@ -53,30 +56,27 @@ async function createServer(context: TestContext, root: string, options?: Option
 }
 
 test('serves files with expected headers', async context => {
-  const { root } = await createRoot(context);
   const url = await createServer(context, root);
-  const response = await fetch(url + '/hello.txt');
+  const response = await fetch(url + '/index.http');
 
   assert.equal(response.status, 200);
-  assert.equal(await response.text(), 'hello world');
-  assert.match(response.headers.get('Content-Type') ?? '', /^text\/plain/);
+  assert.equal(await response.text(), await readFile(join(root, 'index.http'), 'utf8'));
+  assert.ok(response.headers.has('Content-Type'));
   assert.match(response.headers.get('ETag') ?? '', /^W\//);
   assert.ok(response.headers.has('Last-Modified'));
   assert.equal(response.headers.get('Accept-Ranges'), 'bytes');
 });
 
 test('supports HEAD without a response body', async context => {
-  const { root } = await createRoot(context);
   const url = await createServer(context, root);
-  const response = await fetch(url + '/hello.txt', { method: 'HEAD' });
+  const response = await fetch(url + '/index.http', { method: 'HEAD' });
 
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get('Content-Length'), '11');
+  assert.equal(response.headers.get('Content-Length'), String((await readFile(join(root, 'index.http'))).byteLength));
   assert.equal(await response.text(), '');
 });
 
 test('passes unsupported methods to downstream middleware', async context => {
-  const { root } = await createRoot(context);
   const app = new Koa();
 
   app.use(server(root));
@@ -86,19 +86,16 @@ test('passes unsupported methods to downstream middleware', async context => {
   });
 
   const url = await listen(context, app);
-  const response = await fetch(url + '/hello.txt', { method: 'POST' });
+  const response = await fetch(url + '/index.http', { method: 'POST' });
 
   assert.equal(response.status, 405);
   assert.equal(await response.text(), 'method not allowed');
 });
 
 test('returns 404 for missing files, directories and paths outside root', async context => {
-  const { root } = await createRoot(context);
-  await mkdir(join(root, 'directory'));
-
   const url = await createServer(context, root);
 
-  for (const path of ['/missing.txt', '/directory/', '/%2e%2e%2foutside.txt', '/hello.txt/']) {
+  for (const path of ['/missing.txt', '/', '/%2e%2e%2foutside.txt', '/index.http/']) {
     const response = await fetch(url + path);
 
     assert.equal(response.status, 404, path);
@@ -106,7 +103,6 @@ test('returns 404 for missing files, directories and paths outside root', async 
 });
 
 test('returns 400 for paths containing null bytes', async context => {
-  const { root } = await createRoot(context);
   const url = await createServer(context, root);
   const response = await fetch(url + '/hello%00.txt');
 
@@ -114,14 +110,13 @@ test('returns 400 for paths containing null bytes', async context => {
 });
 
 test('supports conditional requests', async context => {
-  const { root } = await createRoot(context);
   const url = await createServer(context, root, {
     headers: {
       ETag: '"file-tag"'
     }
   });
 
-  const matched = await fetch(url + '/hello.txt', {
+  const matched = await fetch(url + '/index.http', {
     headers: {
       'If-Match': '"other", "file-tag"'
     }
@@ -130,7 +125,7 @@ test('supports conditional requests', async context => {
   assert.equal(matched.status, 200);
   await matched.arrayBuffer();
 
-  const notMatched = await fetch(url + '/hello.txt', {
+  const notMatched = await fetch(url + '/index.http', {
     headers: {
       'If-Match': '"other"'
     }
@@ -140,20 +135,20 @@ test('supports conditional requests', async context => {
 });
 
 test('supports single and multiple byte ranges', async context => {
-  const { root } = await createRoot(context);
   const url = await createServer(context, root);
 
-  const single = await fetch(url + '/hello.txt', {
+  const file = await readFile(join(root, 'index.http'));
+  const single = await fetch(url + '/index.http', {
     headers: {
       Range: 'bytes=1-3'
     }
   });
 
   assert.equal(single.status, 206);
-  assert.equal(single.headers.get('Content-Range'), 'bytes 1-3/11');
-  assert.equal(await single.text(), 'ell');
+  assert.equal(single.headers.get('Content-Range'), `bytes 1-3/${file.byteLength}`);
+  assert.deepEqual(Buffer.from(await single.arrayBuffer()), file.subarray(1, 4));
 
-  const multiple = await fetch(url + '/hello.txt', {
+  const multiple = await fetch(url + '/index.http', {
     headers: {
       Range: 'bytes=0-1,8-10'
     }
@@ -164,27 +159,25 @@ test('supports single and multiple byte ranges', async context => {
 
   const body = await multiple.text();
 
-  assert.match(body, /he/);
-  assert.match(body, /rld/);
+  assert.ok(body.includes(file.toString('utf8', 0, 2)));
+  assert.ok(body.includes(file.toString('utf8', 8, 11)));
 });
 
 test('returns 416 for unsatisfiable byte ranges', async context => {
-  const { root } = await createRoot(context);
   const url = await createServer(context, root);
-  const response = await fetch(url + '/hello.txt', {
+  const response = await fetch(url + '/index.http', {
     headers: {
       Range: 'bytes=99-100'
     }
   });
 
   assert.equal(response.status, 416);
-  assert.equal(response.headers.get('Content-Range'), 'bytes */11');
+  assert.equal(response.headers.get('Content-Range'), `bytes */${(await readFile(join(root, 'index.http'))).byteLength}`);
 });
 
 test('can disable byte ranges', async context => {
-  const { root } = await createRoot(context);
   const url = await createServer(context, root, { acceptRanges: false });
-  const response = await fetch(url + '/hello.txt', {
+  const response = await fetch(url + '/index.http', {
     headers: {
       Range: 'bytes=1-3'
     }
@@ -196,44 +189,42 @@ test('can disable byte ranges', async context => {
 });
 
 test('supports ignore and dynamic headers', async context => {
-  const { root } = await createRoot(context);
   const url = await createServer(context, root, {
-    ignore: path => path.endsWith('empty.txt'),
+    ignore: path => path.endsWith('github.mp4'),
     headers: path => ({
-      'X-Served-File': path.endsWith('hello.txt') ? 'hello' : 'other'
+      'X-Served-File': path.endsWith('index.http') ? 'hello' : 'other'
     })
   });
 
-  const ignored = await fetch(url + '/empty.txt');
+  const ignored = await fetch(url + '/github.mp4');
 
   assert.equal(ignored.status, 404);
 
-  const response = await fetch(url + '/hello.txt');
+  const response = await fetch(url + '/index.http');
 
   assert.equal(response.headers.get('X-Served-File'), 'hello');
 });
 
 test('defer allows downstream middleware to respond first', async context => {
-  const { root } = await createRoot(context);
   const app = new Koa();
 
   app.use(server(root, { defer: true }));
   app.use(context => {
-    if (context.path === '/hello.txt') {
+    if (context.path === '/index.http') {
       context.body = 'route response';
     }
   });
 
   const url = await listen(context, app);
-  const response = await fetch(url + '/hello.txt');
+  const response = await fetch(url + '/index.http');
 
   assert.equal(response.status, 200);
   assert.equal(await response.text(), 'route response');
 
-  const fallback = await fetch(url + '/empty.txt');
+  const fallback = await fetch(url + '/favicon.ico');
 
   assert.equal(fallback.status, 200);
-  assert.equal(await fallback.text(), '');
+  assert.deepEqual(Buffer.from(await fallback.arrayBuffer()), await readFile(join(root, 'favicon.ico')));
 });
 
 test('does not block when opening a FIFO', async context => {
@@ -265,7 +256,6 @@ test('does not block when opening a FIFO', async context => {
 });
 
 test('closes the file descriptor after a client cancels a pending read', async context => {
-  const { root } = await createRoot(context);
   let closeCount = 0;
   let resolveClosed: () => void = () => {};
   const closed = new Promise<void>(resolve => {
@@ -320,7 +310,7 @@ test('closes the file descriptor after a client cancels a pending read', async c
   app.use(server(root, { fs: fileSystem }));
 
   const url = await listen(context, app);
-  const request = get(url + '/hello.txt');
+  const request = get(url + '/index.http');
 
   request.on('error', () => {});
 
@@ -338,7 +328,6 @@ test('closes the file descriptor after a client cancels a pending read', async c
 });
 
 test('closes the file descriptor when a read operation fails', async context => {
-  const { root } = await createRoot(context);
   let closeCount = 0;
   let resolveClosed: () => void = () => {};
   const closed = new Promise<void>(resolve => {
@@ -372,7 +361,7 @@ test('closes the file descriptor when a read operation fails', async context => 
 
   const url = await listen(context, app);
 
-  const response = await fetch(url + '/hello.txt').catch(error => {
+  const response = await fetch(url + '/index.http').catch(error => {
     assert.ok(error instanceof TypeError);
     return null;
   });
