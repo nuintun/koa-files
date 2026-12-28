@@ -22,7 +22,7 @@ export function server(root: string, options?: Options): Middleware {
     return async (context, next) => {
       await next();
 
-      if (context.body == null) {
+      if (context.status === 404 && context.body == null) {
         await service.respond(context);
       }
     };
