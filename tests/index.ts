@@ -12,6 +12,8 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { ReadStream } from '../src/ReadStream.ts';
+import { type FileSystem } from '../src/utils/fs.ts';
 
 async function createRoot(testContext: TestContext): Promise<{ directory: string; root: string }> {
   const directory = await mkdtemp(join(tmpdir(), 'koa-files-'));
@@ -332,6 +334,98 @@ test('closes the file descriptor when a read operation throws synchronously', as
   await fetch(url + '/hello.txt').catch(() => null);
   await closed;
 
+  assert.equal(closeCount, 1);
+});
+
+
+test('does not read again when a data handler destroys the stream', async () => {
+  const positions: number[] = [];
+  let closeCount = 0;
+
+  const fileSystem: FileSystem = {
+    close(_fd, callback) {
+      closeCount++;
+      callback?.();
+    },
+    fstat: fs.fstat,
+    read(_fd, buffer, offset, length, position, callback) {
+      positions.push(position as number);
+
+      setImmediate(() => {
+        const bytes = new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+
+        bytes.fill(97, offset, offset + length);
+        callback(null, length, buffer);
+      });
+    },
+    open: fs.open
+  };
+
+  const stream = new ReadStream(1, [{ offset: 0, length: 6 }], {
+    fs: fileSystem,
+    highWaterMark: 2
+  });
+  const closed = once(stream, 'close');
+
+  stream.on('data', () => {
+    stream.destroy();
+  });
+
+  await closed;
+
+  assert.deepEqual(positions, [0]);
+  assert.equal(closeCount, 1);
+});
+
+test('does not repeat a file read when a data handler reads synchronously', async () => {
+  const positions: number[] = [];
+  let closeCount = 0;
+  let body = '';
+  let reentered = false;
+
+  const fileSystem: FileSystem = {
+    close(_fd, callback) {
+      closeCount++;
+      callback?.();
+    },
+    fstat: fs.fstat,
+    read(_fd, buffer, offset, length, position, callback) {
+      positions.push(position as number);
+
+      setImmediate(() => {
+        const bytes = new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+
+        for (let index = 0; index < length; index++) {
+          bytes[offset + index] = 97 + (position as number) + index;
+        }
+
+        callback(null, length, buffer);
+      });
+    },
+    open: fs.open
+  };
+
+  const stream = new ReadStream(1, [{ offset: 0, length: 6 }], {
+    fs: fileSystem,
+    highWaterMark: 2
+  });
+  const ended = once(stream, 'end');
+  const closed = once(stream, 'close');
+
+  stream.on('data', chunk => {
+    body += chunk.toString();
+
+    if (!reentered) {
+      reentered = true;
+      stream.read(0);
+    }
+  });
+
+  await ended;
+  await closed;
+
+  assert.equal(body, 'abcdef');
+  assert.deepEqual(positions, [0, 2, 4]);
   assert.equal(closeCount, 1);
 });
 
