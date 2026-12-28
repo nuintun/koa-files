@@ -271,21 +271,28 @@ test('closes the file descriptor after a client cancels a pending read', async t
     resolveClosed = resolve;
   });
 
+  let resolveReadStarted: () => void = () => {};
+  let finishRead: (() => void) | undefined;
+  const readStarted = new Promise<void>(resolve => {
+    resolveReadStarted = resolve;
+  });
+
   const fileSystem: NonNullable<Options['fs']> = {
     close(fd, callback) {
       fs.close(fd, error => {
         closeCount++;
         resolveClosed();
-        callback?.(error);
+        callback(error);
       });
     },
     fstat: fs.fstat,
     read(fd, buffer, offset, length, position, callback) {
-      setTimeout(() => {
+      finishRead = () => {
         fs.read(fd, buffer as unknown as Buffer, offset, length, position, (error, bytesRead) => {
           callback(error, bytesRead, buffer);
         });
-      }, 50);
+      };
+      resolveReadStarted();
     },
     open: fs.open
   };
@@ -293,7 +300,13 @@ test('closes the file descriptor after a client cancels a pending read', async t
   const url = await createServer(testContext, root, { fs: fileSystem });
   const response = await fetch(url + '/hello.txt');
 
-  await response.body?.cancel();
+  await readStarted;
+
+  const cancelled = response.body?.cancel();
+
+  finishRead?.();
+
+  await cancelled;
   await closed;
 
   assert.equal(closeCount, 1);
@@ -312,7 +325,7 @@ test('closes the file descriptor when a read operation fails', async testContext
       fs.close(fd, error => {
         closeCount++;
         resolveClosed();
-        callback?.(error);
+        callback(error);
       });
     },
     fstat: fs.fstat,
@@ -331,7 +344,9 @@ test('closes the file descriptor when a read operation fails', async testContext
 
   const url = await listen(testContext, app);
 
-  await fetch(url + '/hello.txt').catch(() => null);
+  const response = await fetch(url + '/hello.txt');
+
+  await assert.rejects(response.arrayBuffer());
   await closed;
 
   assert.equal(closeCount, 1);
