@@ -172,10 +172,6 @@ export class ReadStream extends Readable {
             }
 
             this.push(buffer);
-
-            if (!this.destroyed && bytesRead < size) {
-              this.#readPadding(fd, range, size - bytesRead);
-            }
           }
         });
       } catch (error) {
