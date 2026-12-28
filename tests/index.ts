@@ -12,8 +12,9 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { ReadStream } from '../src/ReadStream.ts';
 import { type FileSystem } from '../src/utils/fs.ts';
+
+const readStreamEntry = '../esm/ReadStream.js';
 
 async function createRoot(testContext: TestContext): Promise<{ directory: string; root: string }> {
   const directory = await mkdtemp(join(tmpdir(), 'koa-files-'));
@@ -339,6 +340,7 @@ test('closes the file descriptor when a read operation throws synchronously', as
 
 
 test('does not read again when a data handler destroys the stream', async () => {
+  const { ReadStream } = await import(readStreamEntry) as typeof import('../src/ReadStream.ts');
   const positions: number[] = [];
   let closeCount = 0;
 
@@ -378,6 +380,7 @@ test('does not read again when a data handler destroys the stream', async () => 
 });
 
 test('does not repeat a file read when a data handler reads synchronously', async () => {
+  const { ReadStream } = await import(readStreamEntry) as typeof import('../src/ReadStream.ts');
   const positions: number[] = [];
   let closeCount = 0;
   let body = '';
