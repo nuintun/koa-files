@@ -10,8 +10,8 @@ import fs from 'node:fs';
 import { get } from 'node:http';
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test, type TestContext } from 'node:test';
 import { type Options, server } from 'koa-files';
 
@@ -104,7 +104,7 @@ test('returns 404 for missing files, directories and paths outside root', async 
 
 test('returns 400 for paths containing null bytes', async context => {
   const url = await createServer(context, root);
-  const response = await fetch(url + '/hello%00.txt');
+  const response = await fetch(url + '/index.http%00');
 
   assert.equal(response.status, 400);
 });
@@ -185,7 +185,7 @@ test('can disable byte ranges', async context => {
 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('Accept-Ranges'), 'none');
-  assert.equal(await response.text(), 'hello world');
+  assert.equal(await response.text(), await readFile(join(root, 'index.http'), 'utf8'));
 });
 
 test('supports ignore and dynamic headers', async context => {
