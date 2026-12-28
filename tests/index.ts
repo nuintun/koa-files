@@ -338,17 +338,27 @@ test('closes the file descriptor when a read operation fails', async testContext
   };
 
   const app = new Koa();
+  let readError: Error | undefined;
 
-  app.on('error', () => {});
+  app.on('error', error => {
+    readError = error;
+  });
   app.use(server(root, { fs: fileSystem }));
 
   const url = await listen(testContext, app);
 
-  const response = await fetch(url + '/hello.txt');
+  const response = await fetch(url + '/hello.txt').catch(error => {
+    assert.ok(error instanceof TypeError);
+    return null;
+  });
 
-  await assert.rejects(response.arrayBuffer());
+  if (response != null) {
+    await assert.rejects(response.arrayBuffer());
+  }
+
   await closed;
 
+  assert.equal(readError?.message, 'read failed');
   assert.equal(closeCount, 1);
 });
 
