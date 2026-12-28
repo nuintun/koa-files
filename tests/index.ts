@@ -335,7 +335,6 @@ test('closes the file descriptor when a read operation throws synchronously', as
   assert.equal(closeCount, 1);
 });
 
-
 test('serves symlinks and allows ignore to filter them', async testContext => {
   const { directory, root } = await createRoot(testContext);
   const inside = join(root, 'hello.txt');
