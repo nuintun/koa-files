@@ -5,7 +5,7 @@
 import { Buffer } from 'node:buffer';
 import { Range } from './utils/http';
 import { Readable } from 'node:stream';
-import { FileSystem, close } from './utils/fs';
+import { FileSystem } from './utils/fs';
 
 const enum ReadState {
   PREFIX,
@@ -94,13 +94,9 @@ export class ReadStream extends Readable {
 
         const end = begin + bytesRead;
 
-        this.#bytesRead = end;
-
         this.push(padding.subarray(begin, end));
 
-        if (this.destroyed) {
-          return;
-        }
+        this.#bytesRead = end;
       }
     }
 
@@ -144,40 +140,37 @@ export class ReadStream extends Readable {
 
     // File range not finished.
     if (bytesRead < length) {
+      this.#reading = true;
+
       const bytesToRead = Math.min(size, length - bytesRead);
       const buffer = Buffer.allocUnsafeSlow(bytesToRead);
       const position = range.offset + bytesRead;
 
-      this.#reading = true;
-
-      try {
-        // Read file range.
-        this.#fs.read(fd, buffer, 0, bytesToRead, position, (readError, bytesRead, buffer) => {
-          this.#reading = false;
-
-          // Tell ._destroy() that it's safe to close the fd now.
-          if (this.destroyed) {
-            this.emit(DISPOSE_EVENT, readError);
-          } else if (readError != null) {
-            this.destroy(readError);
-          } else if (bytesRead !== bytesToRead) {
-            this.destroy(new RangeError('invalid read operation'));
-          } else {
-            this.#bytesRead += bytesRead;
-
-            // file range read completed.
-            if (bytesRead < size) {
-              this.#bytesRead = 0;
-              this.#readState = ReadState.SUFFIX;
-            }
-
-            this.push(buffer);
-          }
-        });
-      } catch (error) {
+      // Read file range.
+      this.#fs.read(fd, buffer, 0, bytesToRead, position, (readError, bytesRead, buffer) => {
         this.#reading = false;
-        this.destroy(error instanceof Error ? error : new Error(String(error)));
-      }
+
+        // Tell ._destroy() that it's safe to close the fd now.
+        if (this.destroyed) {
+          this.emit(DISPOSE_EVENT, readError);
+        } else if (readError != null) {
+          this.destroy(readError);
+        } else if (bytesRead !== bytesToRead) {
+          this.destroy(new RangeError('invalid read operation'));
+        } else {
+          this.push(buffer);
+
+          this.#bytesRead += bytesRead;
+
+          // file range read completed.
+          if (bytesRead < size) {
+            this.#bytesRead = 0;
+            this.#readState = ReadState.SUFFIX;
+
+            this.#readPadding(fd, range, size - bytesRead);
+          }
+        }
+      });
     } else {
       this.#bytesRead = 0;
       this.#readState = ReadState.SUFFIX;
@@ -227,10 +220,9 @@ export class ReadStream extends Readable {
       this.#fd = null;
 
       // Close the fd.
-      close(this.#fs, fd).then(
-        () => callback(error),
-        closeError => callback(error ?? (closeError instanceof Error ? closeError : new Error(String(closeError))))
-      );
+      this.#fs.close(fd, closeError => {
+        callback(error ?? closeError);
+      });
     } else {
       callback(error);
     }
