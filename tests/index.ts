@@ -304,7 +304,11 @@ test('closes the file descriptor after a client cancels a pending read', async t
   };
 
   const app = new Koa();
+  let responseErrorCode: string | undefined;
 
+  app.on('error', error => {
+    responseErrorCode = 'code' in error ? String(error.code) : undefined;
+  });
   app.use(async (context, next) => {
     context.res.once('close', () => {
       if (!context.res.writableFinished) {
@@ -329,6 +333,7 @@ test('closes the file descriptor after a client cancels a pending read', async t
 
   await closed;
 
+  assert.equal(responseErrorCode, 'ERR_STREAM_PREMATURE_CLOSE');
   assert.equal(closeCount, 1);
 });
 
