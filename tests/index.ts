@@ -12,7 +12,7 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { type FileSystem } from '../src/utils/fs.ts';
+type FileSystem = NonNullable<Options['fs']>;
 
 const readStreamEntry = '../esm/ReadStream.js';
 
