@@ -398,7 +398,12 @@ test('serves symlinks and allows ignore to filter them', async context => {
     await symlink(inside, join(root, 'internal-link'));
     await symlink(outside, join(root, 'external-link'));
   } catch (error) {
-    if (error instanceof Error && 'code' in error && typeof error.code === 'string' && ['EACCES', 'EPERM', 'ENOTSUP'].includes(error.code)) {
+    if (
+      error instanceof Error &&
+      'code' in error &&
+      typeof error.code === 'string' &&
+      ['EACCES', 'EPERM', 'ENOTSUP'].includes(error.code)
+    ) {
       context.skip('Symbolic links are not supported in this environment');
       return;
     }
