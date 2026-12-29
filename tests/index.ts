@@ -167,10 +167,6 @@ test('supports single byte ranges', async context => {
 test('supports multipart byte ranges', async context => {
   const url = await createServer(context, root);
   const file = await readFile(join(root, 'index.http'));
-  const original = await fetch(url + '/index.http');
-
-  await original.arrayBuffer();
-
   const response = await fetch(url + '/index.http', {
     headers: {
       Range: 'bytes=0-1,8-10'
