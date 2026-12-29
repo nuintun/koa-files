@@ -28,7 +28,7 @@ export interface FileSystem {
 export function open(fs: FileSystem, path: string, flags: number): Promise<number | null> {
   return new Promise(resolve => {
     fs.open(path, flags, (error, fd) => {
-      resolve(error != null ? null : fd);
+      resolve(error == null ? fd : null);
     });
   });
 }
@@ -36,15 +36,15 @@ export function open(fs: FileSystem, path: string, flags: number): Promise<numbe
 export function fstat(fs: FileSystem, fd: number): Promise<Stats | null> {
   return new Promise(resolve => {
     fs.fstat(fd, (error, stats) => {
-      resolve(error != null ? null : stats);
+      resolve(error == null ? stats : null);
     });
   });
 }
 
-export function close(fs: FileSystem, fd: number): Promise<void> {
+export function close(fs: FileSystem, fd: number): Promise<boolean> {
   return new Promise(resolve => {
-    fs.close(fd, () => {
-      resolve();
+    fs.close(fd, error => {
+      resolve(error == null);
     });
   });
 }
