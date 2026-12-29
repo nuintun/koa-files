@@ -89,9 +89,9 @@ test('supports HEAD without a response body', async context => {
   const url = await createServer(context, root);
   const response = await fetch(url + '/index.http', { method: 'HEAD' });
 
-  assert.equal(response.status, 200);
   const file = await readFile(join(root, 'index.http'));
 
+  assert.equal(response.status, 200);
   assert.equal(
     response.headers.get('Content-Length'),
     `${file.byteLength}`
@@ -214,9 +214,9 @@ test('returns 416 for unsatisfiable byte ranges', async context => {
     }
   });
 
-  assert.equal(response.status, 416);
   const file = await readFile(join(root, 'index.http'));
 
+  assert.equal(response.status, 416);
   assert.equal(
     response.headers.get('Content-Range'),
     `bytes */${file.byteLength}`
@@ -315,12 +315,10 @@ test('closes the file descriptor after a client cancels a pending read', async c
   const closed = new Promise<void>(resolve => {
     resolveClosed = resolve;
   });
-
   let resolveClientClosed: () => void = () => {};
   const clientClosed = new Promise<void>(resolve => {
     resolveClientClosed = resolve;
   });
-
   let resolveReadStarted: () => void = () => {};
   let finishRead: (() => void) | undefined;
   const readStarted = new Promise<void>(resolve => {
