@@ -88,7 +88,6 @@ test('serves files with expected headers', async context => {
 test('supports HEAD without a response body', async context => {
   const url = await createServer(context, root);
   const response = await fetch(url + '/index.http', { method: 'HEAD' });
-
   const file = await readFile(join(root, 'index.http'));
 
   assert.equal(response.status, 200);
@@ -213,7 +212,6 @@ test('returns 416 for unsatisfiable byte ranges', async context => {
       Range: 'bytes=99-100'
     }
   });
-
   const file = await readFile(join(root, 'index.http'));
 
   assert.equal(response.status, 416);
@@ -312,15 +310,16 @@ test('does not block when opening a FIFO', async context => {
 test('closes the file descriptor after a client cancels a pending read', async context => {
   let closeCount = 0;
   let resolveClosed: () => void = () => {};
+  let resolveClientClosed: () => void = () => {};
+  let resolveReadStarted: () => void = () => {};
+  let finishRead: (() => void) | undefined;
+
   const closed = new Promise<void>(resolve => {
     resolveClosed = resolve;
   });
-  let resolveClientClosed: () => void = () => {};
   const clientClosed = new Promise<void>(resolve => {
     resolveClientClosed = resolve;
   });
-  let resolveReadStarted: () => void = () => {};
-  let finishRead: (() => void) | undefined;
   const readStarted = new Promise<void>(resolve => {
     resolveReadStarted = resolve;
   });
