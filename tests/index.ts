@@ -149,33 +149,54 @@ test('supports conditional requests', async context => {
   assert.equal(notMatched.status, 412);
 });
 
-test('supports single and multiple byte ranges', async context => {
+test('supports single byte ranges', async context => {
   const url = await createServer(context, root);
-
   const file = await readFile(join(root, 'index.http'));
-  const single = await fetch(url + '/index.http', {
+  const response = await fetch(url + '/index.http', {
     headers: {
       Range: 'bytes=1-3'
     }
   });
 
-  assert.equal(single.status, 206);
-  assert.equal(single.headers.get('Content-Range'), `bytes 1-3/${file.byteLength}`);
-  assert.deepEqual(Buffer.from(await single.arrayBuffer()), file.subarray(1, 4));
+  assert.equal(response.status, 206);
+  assert.equal(response.headers.get('Content-Range'), `bytes 1-3/${file.byteLength}`);
+  assert.equal(response.headers.get('Content-Length'), '3');
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), file.subarray(1, 4));
+});
 
-  const multiple = await fetch(url + '/index.http', {
+test('supports multipart byte ranges', async context => {
+  const url = await createServer(context, root);
+  const file = await readFile(join(root, 'index.http'));
+  const original = await fetch(url + '/index.http');
+  const contentType = original.headers.get('Content-Type');
+
+  assert.ok(contentType);
+  await original.arrayBuffer();
+
+  const response = await fetch(url + '/index.http', {
     headers: {
       Range: 'bytes=0-1,8-10'
     }
   });
 
-  assert.equal(multiple.status, 206);
-  assert.match(multiple.headers.get('Content-Type') ?? '', /^multipart\/byteranges; boundary=/);
+  assert.equal(response.status, 206);
 
-  const body = await multiple.text();
+  const multipartType = response.headers.get('Content-Type') ?? '';
+  const boundary = /^multipart\/byteranges; boundary=(.+)$/i.exec(multipartType)?.[1];
 
-  assert.ok(body.includes(file.toString('utf8', 0, 2)));
-  assert.ok(body.includes(file.toString('utf8', 8, 11)));
+  assert.ok(boundary);
+  assert.equal(response.headers.get('Accept-Ranges'), 'bytes');
+
+  const expected = Buffer.concat([
+    Buffer.from(`--${boundary}\r\nContent-Type: ${contentType}\r\nContent-Range: bytes 0-1/${file.byteLength}\r\n\r\n`),
+    file.subarray(0, 2),
+    Buffer.from(`\r\n--${boundary}\r\nContent-Type: ${contentType}\r\nContent-Range: bytes 8-10/${file.byteLength}\r\n\r\n`),
+    file.subarray(8, 11),
+    Buffer.from(`\r\n--${boundary}--\r\n`)
+  ]);
+
+  assert.equal(response.headers.get('Content-Length'), String(expected.byteLength));
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), expected);
 });
 
 test('returns 416 for unsatisfiable byte ranges', async context => {
