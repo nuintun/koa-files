@@ -42,13 +42,9 @@ export function fstat(fs: FileSystem, fd: number): Promise<Stats | null> {
 }
 
 export function close(fs: FileSystem, fd: number): Promise<void> {
-  return new Promise((resolve, reject) => {
-    fs.close(fd, error => {
-      if (error != null) {
-        reject(error);
-      } else {
-        resolve();
-      }
+  return new Promise(resolve => {
+    fs.close(fd, () => {
+      resolve();
     });
   });
 }

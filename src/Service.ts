@@ -172,6 +172,7 @@ export class Service {
       return false;
     }
 
+    // Whether file descriptor ownership has been transferred.
     let transferred = false;
 
     try {
@@ -236,6 +237,7 @@ export class Service {
         highWaterMark: await options.highWaterMark(path, stats)
       });
 
+      // Transfer file descriptor ownership to ReadStream.
       transferred = true;
 
       // File found.
