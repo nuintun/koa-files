@@ -171,6 +171,7 @@ test('supports multipart byte ranges', async context => {
   const contentType = original.headers.get('Content-Type');
 
   assert.ok(contentType);
+  const partContentType = contentType.split(';', 1)[0];
   await original.arrayBuffer();
 
   const response = await fetch(url + '/index.http', {
@@ -188,9 +189,9 @@ test('supports multipart byte ranges', async context => {
   assert.equal(response.headers.get('Accept-Ranges'), 'bytes');
 
   const expected = Buffer.concat([
-    Buffer.from(`--${boundary}\r\nContent-Type: ${contentType}\r\nContent-Range: bytes 0-1/${file.byteLength}\r\n\r\n`),
+    Buffer.from(`--${boundary}\r\nContent-Type: ${partContentType}\r\nContent-Range: bytes 0-1/${file.byteLength}\r\n\r\n`),
     file.subarray(0, 2),
-    Buffer.from(`\r\n--${boundary}\r\nContent-Type: ${contentType}\r\nContent-Range: bytes 8-10/${file.byteLength}\r\n\r\n`),
+    Buffer.from(`\r\n--${boundary}\r\nContent-Type: ${partContentType}\r\nContent-Range: bytes 8-10/${file.byteLength}\r\n\r\n`),
     file.subarray(8, 11),
     Buffer.from(`\r\n--${boundary}--\r\n`)
   ]);
