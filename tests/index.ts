@@ -21,12 +21,12 @@ async function createRoot(context: TestContext): Promise<{ directory: string; ro
   const directory = await mkdtemp(join(tmpdir(), 'koa-files-'));
   const root = join(directory, 'root');
 
-  context.after(() => {
-    return rm(directory, {
+  context.after(() =>
+    rm(directory, {
       recursive: true,
       force: true
-    });
-  });
+    })
+  );
 
   await mkdir(root);
 
@@ -62,7 +62,7 @@ async function listen(context: TestContext, app: Koa): Promise<string> {
   return 'http://127.0.0.1:' + address.port;
 }
 
-async function createServer(context: TestContext, root: string, options?: Options): Promise<string> {
+function createServer(context: TestContext, root: string, options?: Options): Promise<string> {
   const app = new Koa();
 
   app.use(server(root, options));
@@ -75,7 +75,10 @@ test('serves files with expected headers', async context => {
   const response = await fetch(url + '/index.http');
 
   assert.equal(response.status, 200);
-  assert.equal(await response.text(), await readFile(join(root, 'index.http'), 'utf8'));
+  assert.equal(
+    await response.text(),
+    await readFile(join(root, 'index.http'), 'utf8')
+  );
   assert.ok(response.headers.has('Content-Type'));
   assert.match(response.headers.get('ETag') ?? '', /^W\//);
   assert.ok(response.headers.has('Last-Modified'));
@@ -87,7 +90,9 @@ test('supports HEAD without a response body', async context => {
   const response = await fetch(url + '/index.http', { method: 'HEAD' });
 
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get('Content-Length'), `${(await readFile(join(root, 'index.http'))).byteLength}`);
+  const file = await readFile(join(root, 'index.http'));
+
+  assert.equal(response.headers.get('Content-Length'), `${file.byteLength}`);
   assert.equal(await response.text(), '');
 });
 
@@ -159,9 +164,15 @@ test('supports single byte ranges', async context => {
   });
 
   assert.equal(response.status, 206);
-  assert.equal(response.headers.get('Content-Range'), `bytes 1-3/${file.byteLength}`);
+  assert.equal(
+    response.headers.get('Content-Range'),
+    `bytes 1-3/${file.byteLength}`
+  );
   assert.equal(response.headers.get('Content-Length'), '3');
-  assert.deepEqual(Buffer.from(await response.arrayBuffer()), file.subarray(1, 4));
+  assert.deepEqual(
+    Buffer.from(await response.arrayBuffer()),
+    file.subarray(1, 4)
+  );
 });
 
 test('supports multipart byte ranges', async context => {
@@ -191,6 +202,7 @@ test('supports multipart byte ranges', async context => {
   assert.ok(body.includes(file.subarray(8, 11)));
   assert.ok(body.includes(Buffer.from(`\r\n--${boundary}--\r\n`)));
 });
+
 test('returns 416 for unsatisfiable byte ranges', async context => {
   const url = await createServer(context, root);
   const response = await fetch(url + '/index.http', {
@@ -200,7 +212,9 @@ test('returns 416 for unsatisfiable byte ranges', async context => {
   });
 
   assert.equal(response.status, 416);
-  assert.equal(response.headers.get('Content-Range'), `bytes */${(await readFile(join(root, 'index.http'))).byteLength}`);
+  const file = await readFile(join(root, 'index.http'));
+
+  assert.equal(response.headers.get('Content-Range'), `bytes */${file.byteLength}`);
 });
 
 test('can disable byte ranges', async context => {
@@ -213,7 +227,10 @@ test('can disable byte ranges', async context => {
 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('Accept-Ranges'), 'none');
-  assert.equal(await response.text(), await readFile(join(root, 'index.http'), 'utf8'));
+  assert.equal(
+    await response.text(),
+    await readFile(join(root, 'index.http'), 'utf8')
+  );
 });
 
 test('supports ignore and dynamic headers', async context => {
@@ -252,7 +269,10 @@ test('defer allows downstream middleware to respond first', async context => {
   const fallback = await fetch(url + '/favicon.ico');
 
   assert.equal(fallback.status, 200);
-  assert.deepEqual(Buffer.from(await fallback.arrayBuffer()), await readFile(join(root, 'favicon.ico')));
+  assert.deepEqual(
+    Buffer.from(await fallback.arrayBuffer()),
+    await readFile(join(root, 'favicon.ico'))
+  );
 });
 
 test('does not block when opening a FIFO', async context => {
