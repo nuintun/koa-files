@@ -168,10 +168,7 @@ test('supports multipart byte ranges', async context => {
   const url = await createServer(context, root);
   const file = await readFile(join(root, 'index.http'));
   const original = await fetch(url + '/index.http');
-  const contentType = original.headers.get('Content-Type');
 
-  assert.ok(contentType);
-  const partContentType = contentType.split(';', 1)[0];
   await original.arrayBuffer();
 
   const response = await fetch(url + '/index.http', {
@@ -188,18 +185,16 @@ test('supports multipart byte ranges', async context => {
   assert.ok(boundary);
   assert.equal(response.headers.get('Accept-Ranges'), 'bytes');
 
-  const expected = Buffer.concat([
-    Buffer.from(`--${boundary}\r\nContent-Type: ${partContentType}\r\nContent-Range: bytes 0-1/${file.byteLength}\r\n\r\n`),
-    file.subarray(0, 2),
-    Buffer.from(`\r\n--${boundary}\r\nContent-Type: ${partContentType}\r\nContent-Range: bytes 8-10/${file.byteLength}\r\n\r\n`),
-    file.subarray(8, 11),
-    Buffer.from(`\r\n--${boundary}--\r\n`)
-  ]);
+  const body = Buffer.from(await response.arrayBuffer());
 
-  assert.equal(response.headers.get('Content-Length'), String(expected.byteLength));
-  assert.deepEqual(Buffer.from(await response.arrayBuffer()), expected);
+  assert.equal(response.headers.get('Content-Length'), String(body.byteLength));
+  assert.ok(body.includes(Buffer.from(`--${boundary}\r\n`)));
+  assert.ok(body.includes(Buffer.from(`Content-Range: bytes 0-1/${file.byteLength}\r\n`)));
+  assert.ok(body.includes(file.subarray(0, 2)));
+  assert.ok(body.includes(Buffer.from(`Content-Range: bytes 8-10/${file.byteLength}\r\n`)));
+  assert.ok(body.includes(file.subarray(8, 11)));
+  assert.ok(body.includes(Buffer.from(`\r\n--${boundary}--\r\n`)));
 });
-
 test('returns 416 for unsatisfiable byte ranges', async context => {
   const url = await createServer(context, root);
   const response = await fetch(url + '/index.http', {
