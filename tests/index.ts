@@ -59,7 +59,7 @@ async function listen(context: TestContext, app: Koa): Promise<string> {
 
   assert.ok(address != null && typeof address !== 'string');
 
-  return 'http://127.0.0.1:' + address.port;
+  return `http://127.0.0.1:${address.port}`;
 }
 
 function createServer(context: TestContext, root: string, options?: Options): Promise<string> {
@@ -92,7 +92,10 @@ test('supports HEAD without a response body', async context => {
   assert.equal(response.status, 200);
   const file = await readFile(join(root, 'index.http'));
 
-  assert.equal(response.headers.get('Content-Length'), `${file.byteLength}`);
+  assert.equal(
+    response.headers.get('Content-Length'),
+    `${file.byteLength}`
+  );
   assert.equal(await response.text(), '');
 });
 
@@ -214,7 +217,10 @@ test('returns 416 for unsatisfiable byte ranges', async context => {
   assert.equal(response.status, 416);
   const file = await readFile(join(root, 'index.http'));
 
-  assert.equal(response.headers.get('Content-Range'), `bytes */${file.byteLength}`);
+  assert.equal(
+    response.headers.get('Content-Range'),
+    `bytes */${file.byteLength}`
+  );
 });
 
 test('can disable byte ranges', async context => {
