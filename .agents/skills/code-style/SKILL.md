@@ -39,7 +39,7 @@ This Skill is general-purpose. Do not assume a repository, framework, runtime, o
 
 - Match nearby formatting: indentation, quotes, semicolons, trailing commas, and line wrapping.
 - Follow the configured formatter and established source style; do not impose conflicting defaults.
-- Group related declarations. In JavaScript and TypeScript, keep related const and let declarations in separate groups when consistent with the project.
+- Group related declarations. In JavaScript and TypeScript, keep related const, let, and var declarations in separate groups when consistent with the project.
 - Separate distinct groups with one blank line; do not add blank lines mechanically within a group.
 - Avoid reformatting unrelated code.
 
@@ -58,7 +58,7 @@ Apply the ordering to:
 - Imports within each existing import group and exports within each existing export group.
 - Properties in types and interfaces.
 - Object-literal properties only when their order has no semantic significance.
-- const declarations within each existing const group and let declarations within each existing let group.
+- const, let, and var declarations within their respective existing groups.
 
 Sort recursively within nested object, type, and interface scopes. Never move declarations across scopes or rearrange the physical lines within a declaration.
 
@@ -69,6 +69,7 @@ Sort recursively within nested object, type, and interface scopes. Never move de
 - Preserve required module evaluation order, including observable side effects, initialization dependencies, and polyfills. Treat these as precedence constraints: never reverse a required order. Among declarations whose required predecessors have been placed, use the sorting keys to choose the next declaration. Do not force effectful imports or re-exports into separate contiguous groups.
 - Do not assume modules are safe to reorder merely because their imported bindings are unrelated. If side effects or ordering constraints are unclear, preserve the original relative order of the affected declarations. Type-only imports or exports erased from runtime output do not create runtime evaluation dependencies.
 - When an initializer uses another declaration directly or transitively, place its dependencies first. Also preserve initialization order when initializers have side effects or otherwise depend on execution order.
+- For var declarations, preserve function or script/module scope and hoisting behavior. Do not move them across function or script/module boundaries or across control-flow boundaries; preserve initializer execution order whenever it is observable or uncertain.
 - Preserve object-property order when it affects enumeration, serialization, framework behavior, configuration semantics, or any other observable behavior.
 - Preserve any other order required by execution, API semantics, source formats, or surrounding code.
 
