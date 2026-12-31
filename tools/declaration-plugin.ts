@@ -2,8 +2,8 @@
  * @module declaration-plugin
  */
 
-import { isAbsolute, relative, resolve, sep } from 'node:path';
 import type { Plugin } from 'rolldown';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
 import {
   API,
   formatDiagnosticsWithColorAndContext
