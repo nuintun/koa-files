@@ -50,13 +50,14 @@
     "clean": "node tools/clean.ts",
     "prebuild": "pnpm clean",
     "build": "rolldown -c tools/rolldown.config.ts",
-    "postbuild": "pnpm build:types && pnpm format",
+    "postbuild": "pnpm types && pnpm format",
     "prepublishOnly": "pnpm build",
     "test": "node --test tests/index.ts",
     "format": "oxfmt --no-ignore=vcs",
-    "build:types": "tsc -p tsconfig.types.json --outDir cjs && tsc -p tsconfig.types.json --outDir esm",
-    "postbuild:types": "pnpm build:fix-types",
-    "build:fix-types": "node tools/fix-types.ts"
+    "types": "pnpm types:cjs && pnpm types:esm",
+    "posttypes": "node tools/fix-types.ts",
+    "types:cjs": "tsc -p tsconfig.types.json --outDir cjs",
+    "types:esm": "tsc -p tsconfig.types.json --outDir esm"
   },
   "dependencies": {
     "range-parser": "^1.3.0",
