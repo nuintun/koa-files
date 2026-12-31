@@ -52,7 +52,8 @@
     "test": "node --test tests/index.ts",
     "build": "pnpm clean && pnpm build:main && pnpm format",
     "format": "oxfmt --no-ignore=vcs",
-    "build:main": "rolldown -c tools/rolldown.config.ts && pnpm build:fix-types",
+    "build:main": "rolldown -c tools/rolldown.config.ts && pnpm build:types",
+    "build:types": "tsc -p tsconfig.types.json --outDir cjs && tsc -p tsconfig.types.json --outDir esm && pnpm build:fix-types",
     "build:fix-types": "node tools/fix-types.ts"
   },
   "dependencies": {

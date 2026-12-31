@@ -5,7 +5,6 @@
 import { isBuiltin } from 'node:module';
 import { defineConfig, type RolldownOptions } from 'rolldown';
 import pkg from '../package.json' with { type: 'json' };
-import { declarationPlugin } from './declaration-plugin';
 
 const externals = [
   ...Object.keys(pkg.dependencies ?? {}),
@@ -38,7 +37,6 @@ const createConfig = (format: 'cjs' | 'es'): RolldownOptions => {
       entryFileNames: `[name].${extension}`,
       chunkFileNames: `[name].${extension}`
     },
-    plugins: [declarationPlugin({ outDir: cjs ? 'cjs' : 'esm' })],
     onwarn(warning, warn) {
       if (warning.code !== 'CIRCULAR_DEPENDENCY') {
         warn(warning);
