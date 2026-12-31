@@ -2,8 +2,8 @@
  * @module index
  */
 
-import { Middleware } from 'koa';
-import { Options as ServiceOptions, Service } from './Service';
+import type { Middleware } from 'koa';
+import { Service, type Options as ServiceOptions } from './Service';
 
 export interface Options extends ServiceOptions {
   defer?: boolean;

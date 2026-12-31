@@ -3,9 +3,9 @@
  */
 
 import { Buffer } from 'node:buffer';
-import { Range } from './utils/http';
+import type { Range } from './utils/http';
 import { Readable } from 'node:stream';
-import { FileSystem } from './utils/fs';
+import type { FileSystem } from './utils/fs';
 
 const enum ReadState {
   PREFIX,
@@ -29,10 +29,10 @@ export class ReadStream extends Readable {
   readonly #ranges: Range[];
 
   #fd: number | null;
-  #bytesRead: number = 0;
-  #reading: boolean = false;
-  #currentRangeIndex: number = 0;
-  #readState: ReadState = ReadState.PREFIX;
+  #bytesRead = 0;
+  #reading = false;
+  #currentRangeIndex = 0;
+  #readState = ReadState.PREFIX;
 
   /**
    * @constructor

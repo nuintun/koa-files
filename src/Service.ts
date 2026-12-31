@@ -2,12 +2,12 @@
  * @module Service
  */
 
-import { Context } from 'koa';
+import type { Context } from 'koa';
 import { ReadStream } from './ReadStream';
 import { isFunction } from './utils/type';
-import fs, { constants, Stats } from 'node:fs';
+import fs, { constants, type Stats } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
-import { close, FileSystem, fstat, open } from './utils/fs';
+import { close, type FileSystem, fstat, open } from './utils/fs';
 import { hasTrailingSlash, isOutRoot, unixify } from './utils/path';
 import { createETag, decodeURI, isConditionalGET, isPreconditionFailed, parseRanges } from './utils/http';
 
