@@ -76,6 +76,7 @@ Do not sort mechanically when order has semantic significance. In particular:
 When an object literal is explicitly checked against or implements a declared type or interface (for example, through a type annotation or `satisfies`), follow that type or interface's property order instead of applying the generic sorting passes, provided doing so does not change observable object property order. Runtime behavior and other semantic requirements take precedence over type-declaration order. This keeps implementations such as locale dictionaries and configuration objects aligned with their declared contract when their property order is not otherwise significant. Apply the same principle to multiple implementations of the same declared shape. If the declared shape does not provide one unambiguous property order, preserve the project's established order rather than guessing.
 
 For a type or interface whose properties are themselves semantically order-sensitive in generated output or tooling, preserve the required order instead of sorting them.
+
 ## Implementation
 
 - Preserve existing behavior, public APIs, and compatibility unless the task explicitly requires a change.
