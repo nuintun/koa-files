@@ -37,10 +37,12 @@ const createConfig = (format: 'cjs' | 'es'): RolldownOptions => {
       entryFileNames: `[name].${extension}`,
       chunkFileNames: `[name].${extension}`
     },
-    onwarn(warning, warn) {
-      if (warning.code !== 'CIRCULAR_DEPENDENCY') {
-        warn(warning);
+    onLog(level, log, handler) {
+      if (level === 'warn' && log.code === 'CIRCULAR_DEPENDENCY') {
+        return;
       }
+
+      handler(level, log);
     },
     external(source) {
       if (isBuiltin(source)) {
