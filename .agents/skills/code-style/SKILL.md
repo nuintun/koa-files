@@ -47,7 +47,7 @@ This Skill is general-purpose. Do not assume a repository, framework, runtime, o
 
 Sort declarations only within their existing logical and syntactic groups. Use this final ordering, in priority order:
 
-1. **Complete declaration length, ascending.** Count Unicode code points across all declaration lines and nested contents, including closing delimiters. Exclude line terminators, indentation, and trailing formatting whitespace on each line. Preserve whitespace inside string and template-literal contents. Do not count UTF-16 code units, UTF-8 bytes, or rendered width.
+1. **Complete declaration length, ascending.** Count Unicode code points across all declaration lines and nested contents, including closing delimiters. Exclude source-format line breaks, indentation, and trailing formatting whitespace on each line. Count all literal characters, including embedded line breaks and whitespace inside strings and template literals. Do not count UTF-16 code units, UTF-8 bytes, or rendered width.
 2. **First-line lexical order, ascending.** Compare the first line after trim(), case-sensitively by Unicode code point, not locale collation.
 3. **Original order.** If both keys are equal, keep the existing relative order.
 
@@ -65,8 +65,8 @@ Sort recursively within nested object, type, and interface scopes. Never move de
 **Semantic order always takes precedence over sorting:**
 
 - Preserve source-defined property order in types and interfaces derived from structured formats or external definitions (for example, XML element order).
-- For runtime imports and re-exports, inspect source modules and transitive dependencies. A named import can execute module code; a re-export also evaluates its source module.
-- Preserve every required module evaluation order, including observable side effects, initialization dependencies, and polyfills. Treat these ordering requirements as constraints: apply the sorting rules only where reordering does not violate them. Do not force effectful imports or re-exports into separate contiguous groups.
+- For runtime imports and source re-exports (export-from declarations), inspect source modules and transitive dependencies. A named import can execute module code; an export-from declaration evaluates its source module. Local exports add no source-module evaluation edge.
+- Preserve required module evaluation order, including observable side effects, initialization dependencies, and polyfills. Treat these as precedence constraints: satisfy them first, then use the sorting keys to order declarations that are otherwise eligible. Do not force effectful imports or re-exports into separate contiguous groups.
 - Do not assume modules are safe to reorder merely because their imported bindings are unrelated. If side effects or ordering constraints are unclear, preserve the original relative order of the affected declarations. Type-only imports or exports erased from runtime output do not create runtime evaluation dependencies.
 - Keep variable declarations in dependency order, including indirect dependencies. Also preserve initialization order when initializers have side effects or otherwise depend on execution order.
 - Preserve object-property order when it affects enumeration, serialization, framework behavior, configuration semantics, or any other observable behavior.
