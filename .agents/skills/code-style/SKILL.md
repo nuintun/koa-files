@@ -59,7 +59,7 @@ Apply this ordering to:
 - Export declarations within an existing export group.
 - Properties within a type or interface definition.
 - Properties within an object literal only when their order has no semantic significance.
-- Related `const` declarations and, separately, related `let` declarations within the same existing declaration group.
+- `const` declarations within each existing `const` group and `let` declarations within each existing `let` group.
 
 Treat each complete declaration or property as one unit. Never sort the physical lines inside a multiline declaration, property, or expression. For a multiline unit that is safe to reorder, use its first line as the sorting line. Keep attached comments and JSDoc with their declaration.
 
@@ -67,8 +67,8 @@ Keep existing logical groups and blank-line boundaries; do not merge or split gr
 
 Do not sort mechanically when order has semantic significance. In particular:
 
-- Do not reorder imports when module evaluation order may be observable. This applies to ordinary imports as well as side-effect imports, because an imported module can execute initialization code regardless of whether the import declares bindings. Preserve the order of side-effect imports, polyfills, initialization modules, and any other order-dependent imports.
-- Do not reorder re-exports when loading their source modules in a different order may have observable effects.
+- Do not reorder imports when the imported modules perform order-dependent initialization or the project relies on their relative evaluation order. This applies to ordinary imports as well as side-effect imports, because an imported module can execute initialization code regardless of whether the import declares bindings. Preserve the order of side-effect imports, polyfills, initialization modules, and any other imports whose order is significant. Inspect the relevant modules when this is not already clear.
+- Do not reorder re-exports when their source modules perform order-dependent initialization or the project relies on their relative evaluation order.
 - Keep variable declarations in dependency order when an initializer uses another declaration, directly or indirectly.
 - Preserve variable initialization order when initializers have side effects or otherwise depend on execution order, even if they do not reference one another.
 - Preserve object property order when it affects enumeration, serialization, framework behavior, configuration semantics, or any other observable behavior.
