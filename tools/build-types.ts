@@ -48,7 +48,7 @@ const buildTypes = async (format: 'cjs' | 'esm'): Promise<void> => {
     throw new Error(formatDiagnosticsWithColorAndContext(diagnostics, api));
   }
 
-  const outputFiles = program.getDeclarationEmit([entry]).outputFiles;
+  const outputFiles = program.getDeclarationEmit().outputFiles;
 
   for (const [file, output] of outputFiles) {
     await mkdir(dirname(file), { recursive: true });
