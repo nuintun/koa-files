@@ -73,7 +73,7 @@ Sort recursively within nested object, type, and interface scopes. Never move de
 - Preserve object-property order when it affects enumeration, serialization, framework behavior, configuration semantics, or any other observable behavior.
 - Preserve any other order required by execution, API semantics, source formats, or surrounding code.
 
-When an object literal is explicitly checked against a type or interface (for example, by annotation or satisfies), follow that declared property order only if doing so does not change observable runtime property order. Runtime behavior and other semantic requirements take precedence. Apply the same rule to multiple implementations of the same shape. If the declared shape has no single unambiguous order, keep the established order.
+When an object literal is constrained by a type or interface (including through contextual typing or `satisfies`), follow the declared property order instead of declaration-length sorting. Preserve a different order when required by runtime behavior or an external format. If the type does not define a single unambiguous order, keep the existing order.
 
 Also preserve property order in types or interfaces when generated output or tooling depends on it.
 
