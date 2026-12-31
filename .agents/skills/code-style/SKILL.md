@@ -46,7 +46,7 @@ This Skill is general-purpose. Do not assume a particular repository, framework,
 
 ## Ordering
 
-Within each logical group, sort declarations by ascending line length. Measure each declaration's first line by character count, from its first character—including all leading indentation—to its last character. Exclude the line terminator; do not measure UTF-8 byte length or rendered character width. When two declaration lines have the same length, compare those same first lines using case-sensitive lexicographical order as the tie-breaker.
+Within each logical group, sort declarations by ascending line length. Measure the declaration's own first line by character count, from its first character—including all leading indentation—to its last character. Exclude attached comments, JSDoc, decorators, and other leading parts from the measurement. Exclude the line terminator; do not measure UTF-8 byte length or rendered character width. When two declaration lines have the same length, compare those same declaration lines using case-sensitive lexicographical order as the tie-breaker. If the declaration lines are identical, preserve their existing relative order.
 
 Apply this ordering to:
 
@@ -58,7 +58,7 @@ Apply this ordering to:
 
 For a multiline declaration or property, use only its first line as the sorting basis; do not include nested contents or closing delimiters when measuring its length. Move the complete declaration or property as one intact unit, keeping attached comments, JSDoc, decorators, and other syntactically attached leading parts with it. Apply the same rule recursively: sort declarations independently within each nested object, type, or interface scope. Never move lines across syntactic scopes or rearrange the physical lines that make up a declaration.
 
-Keep existing logical groups and blank-line boundaries; do not merge or split groups merely to sort them. Treat existing comment-delimited groups as boundaries too, except that comments and other leading parts attached to a declaration move with that declaration. Do not move declarations across existing `const` and `let` groups.
+Keep existing logical groups and blank-line boundaries; do not merge or split groups merely to sort them. Treat standalone comments that separate or label declaration groups as group boundaries. Comments, JSDoc, decorators, and other leading parts attached to a declaration move with that declaration and do not create a group boundary. Do not move declarations across existing `const` and `let` groups.
 
 Do not sort mechanically when order has semantic significance. In particular:
 
