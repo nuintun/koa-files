@@ -60,7 +60,9 @@ Apply this ordering to:
 - Properties within a type, interface, or standalone object definition.
 - Related `const` and `let` declarations within the same variable-declaration group.
 
-Keep existing logical groups and blank-line boundaries; do not merge or split groups merely to sort them. Treat a declaration with attached comments or JSDoc as one unit and keep the comments attached.
+Treat each complete declaration or property as one unit. Do not sort physical lines inside a multiline declaration, property value, or expression. Keep attached comments and JSDoc with their declaration.
+
+Keep existing logical groups and blank-line boundaries; do not merge or split groups merely to sort them.
 
 Do not sort mechanically when order has semantic significance. In particular:
 
@@ -68,7 +70,7 @@ Do not sort mechanically when order has semantic significance. In particular:
 - Keep variable declarations in dependency order when one initializer uses another declaration.
 - Preserve any other order required by execution behavior, API semantics, or the surrounding implementation.
 
-When an object literal implements an explicitly declared type or interface, follow that type or interface's property order instead of applying the general property sort. This keeps implementations such as locale dictionaries and configuration objects aligned with their declared contract. Apply the same principle to multiple implementations of the same declared shape.
+When an object literal is explicitly checked against or implements a declared type or interface (for example, through a type annotation or `satisfies`), follow that type or interface's property order instead of applying the general property sort. This keeps implementations such as locale dictionaries and configuration objects aligned with their declared contract. Apply the same principle to multiple implementations of the same declared shape.
 
 ## Implementation
 
