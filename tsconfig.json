@@ -9,7 +9,6 @@
     "skipLibCheck": true,
     "importHelpers": true,
     "noUnusedLocals": true,
-    "esModuleInterop": true,
     "resolveJsonModule": true,
     "noImplicitOverride": true,
     "noUnusedParameters": true,
