@@ -46,12 +46,7 @@ This Skill is general-purpose. Do not assume a particular repository, framework,
 
 ## Ordering
 
-Within the same logical group, apply these two sorting operations in order:
-
-1. Sort lines in ascending, case-sensitive lexicographical order.
-2. Then sort lines by ascending line length.
-
-The intended final order is ascending line length, with case-sensitive lexicographical order as the tie-breaker for lines of equal length.
+Within each logical group, sort declarations by ascending line length. Measure each line by character count, from its first character—including all leading indentation—to its last character. Exclude the line terminator; do not measure UTF-8 byte length or rendered character width. When two declaration lines have the same length, use case-sensitive lexicographical order as the tie-breaker.
 
 Apply this ordering to:
 
@@ -61,7 +56,7 @@ Apply this ordering to:
 - Properties within an object literal only when their order has no semantic significance.
 - `const` declarations within each existing `const` group and `let` declarations within each existing `let` group.
 
-Treat each complete declaration or property as one unit. Never sort the physical lines inside a multiline declaration, property, or expression. For a multiline unit that is safe to reorder, use its first line as the sorting line. Keep attached comments and JSDoc with their declaration.
+For a multiline declaration or property, use only its declaration line as the sorting basis; do not include nested contents or closing delimiters when measuring its length. Move the complete declaration or property as one intact unit, keeping attached comments and JSDoc with it. Apply the same rule recursively: sort declarations independently within each nested object, type, or interface scope. Never move lines across syntactic scopes or rearrange the physical lines that make up a declaration.
 
 Keep existing logical groups and blank-line boundaries; do not merge or split groups merely to sort them. Do not move declarations across existing `const` and `let` groups.
 
