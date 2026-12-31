@@ -3,6 +3,7 @@
  */
 
 import { relative, resolve, sep } from 'node:path';
+import { readdirSync } from 'node:fs';
 import type { Plugin } from 'rolldown';
 import { ScriptTarget } from 'typescript/ast';
 import {
@@ -18,7 +19,11 @@ export const declarationPlugin = (format: 'cjs' | 'esm'): Plugin => ({
   buildStart() {
     using api = new API();
     const sourceRoot = resolve('src');
-    using program = api.createProgram([resolve(sourceRoot, 'index.ts')], {
+    const files = readdirSync(sourceRoot, { recursive: true })
+      .filter(file => /\.(?:[cm]?ts|tsx)$/.test(file) && !/\.d\.[cm]?ts$/.test(file))
+      .map(file => resolve(sourceRoot, file));
+
+    using program = api.createProgram(files, {
       strict: true,
       noUnusedLocals: true,
       noUnusedParameters: true,
@@ -50,13 +55,6 @@ export const declarationPlugin = (format: 'cjs' | 'esm'): Plugin => ({
       this.error(formatDiagnosticsWithColorAndContext(diagnostics, api));
     }
 
-    const files = program.getSourceFiles()
-      .filter(({ isDeclarationFile, fileName }) => {
-        const path = relative(sourceRoot, fileName);
-
-        return !isDeclarationFile && path !== '..' && !path.startsWith('..' + sep);
-      })
-      .map(({ fileName }) => fileName);
     const outputFiles = program.getDeclarationEmit(files).outputFiles;
 
     for (const [file, output] of outputFiles) {
