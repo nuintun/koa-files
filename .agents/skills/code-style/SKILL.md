@@ -39,19 +39,19 @@ This Skill is general-purpose. Do not assume a repository, framework, runtime, o
 
 - Match nearby formatting: indentation, quotes, semicolons, trailing commas, and line wrapping.
 - Follow the configured formatter and established source style; do not impose conflicting defaults.
-- Group related declarations. In JavaScript and TypeScript, keep related const, let, and var declarations in separate groups when consistent with the project.
+- Group related declarations. In JavaScript and TypeScript, keep const, let, and var declarations in separate groups.
 - Separate distinct groups with one blank line; do not add blank lines mechanically within a group.
 - Avoid reformatting unrelated code.
 
 ## Ordering
 
-Sort declarations only within their existing logical and syntactic groups. Use this final ordering, in priority order:
+Sort declarations only within their existing logical and syntactic groups. Treat blank-line-separated or otherwise explicitly separated groups as independent; never merge groups or move declarations between them. Use this final ordering, in priority order:
 
 1. **Complete declaration length, ascending.** Count Unicode code points across all declaration lines and nested contents, including closing delimiters. Exclude source-format line breaks, indentation, and trailing formatting whitespace on each line. Count all literal characters, including embedded line breaks and whitespace inside strings and template literals. Do not count UTF-16 code units, UTF-8 bytes, or rendered width.
 2. **First-line lexical order, ascending.** Compare the first line after trim(), case-sensitively by Unicode code point, not locale collation.
 3. **Original order.** If both keys are equal, keep the existing relative order.
 
-This is equivalent to sorting first by the trimmed first line, then applying a stable sort by complete declaration length. Treat each declaration or property as one indivisible unit. For multiline declarations, use the first line for the lexical key and the entire declaration for length. Attached comments, JSDoc, decorators, and other leading parts move with the declaration but are excluded from its length.
+This is equivalent to sorting first by complete declaration length, then by the trimmed first line, while preserving original order when both keys are equal. Treat each declaration or property as one indivisible unit. For multiline declarations, use the first line for the lexical key and the entire declaration for length. Attached comments, JSDoc, decorators, and other leading parts move with the declaration but are excluded from its length.
 
 Apply the ordering to:
 
