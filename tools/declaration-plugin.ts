@@ -2,8 +2,8 @@
  * @module declaration-plugin
  */
 
-import { relative, resolve, sep } from 'node:path';
 import { readdirSync } from 'node:fs';
+import { relative, resolve, sep } from 'node:path';
 import type { Plugin } from 'rolldown';
 import { ScriptTarget } from 'typescript/ast';
 import {
