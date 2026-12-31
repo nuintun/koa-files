@@ -3,11 +3,13 @@
  */
 
 import { isBuiltin } from 'node:module';
-import { defineConfig, type RolldownOptions } from 'rolldown';
 import pkg from '../package.json' with { type: 'json' };
+import { defineConfig, type RolldownOptions } from 'rolldown';
 
 const externals = [
+  // Dependencies.
   ...Object.keys(pkg.dependencies ?? {}),
+  // Peer Dependencies.
   ...Object.keys(pkg.peerDependencies ?? {})
 ];
 

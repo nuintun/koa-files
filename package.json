@@ -47,15 +47,15 @@
   "scripts": {
     "lint": "tsc --noEmit",
     "pretest": "pnpm build",
-    "clean": "node tools/clean.ts",
     "prebuild": "pnpm clean",
-    "build": "rolldown -c tools/rolldown.config.ts",
-    "postbuild": "pnpm types && pnpm format",
+    "clean": "node tools/clean.ts",
     "prepublishOnly": "pnpm build",
-    "test": "node --test tests/index.ts",
     "format": "oxfmt --no-ignore=vcs",
-    "types": "pnpm types:cjs && pnpm types:esm",
+    "test": "node --test tests/index.ts",
     "posttypes": "node tools/fix-types.ts",
+    "postbuild": "pnpm types && pnpm format",
+    "types": "pnpm types:cjs && pnpm types:esm",
+    "build": "rolldown -c tools/rolldown.config.ts",
     "types:cjs": "tsc -p tsconfig.types.json --outDir cjs",
     "types:esm": "tsc -p tsconfig.types.json --outDir esm"
   },
@@ -68,16 +68,17 @@
     "@types/koa": "^3.0.6",
     "@types/node": "^26.6.12",
     "@types/range-parser": "^1.2.7",
+    "dts-paths": "^2.2.3",
     "koa": "^3.3.1",
     "oxfmt": "^0.85.0",
+    "rimraf": "^6.1.7",
     "rolldown": "^1.6.0",
-    "typescript": "^7.1.2",
-    "dts-paths": "^2.2.3"
+    "typescript": "^7.1.2"
   },
   "peerDependencies": {
     "koa": ">=2.0.0"
   },
   "engines": {
-    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+    "node": ">=18"
   }
 }
