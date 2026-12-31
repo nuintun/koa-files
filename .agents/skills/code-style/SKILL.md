@@ -46,24 +46,26 @@ This Skill is general-purpose. Do not assume a particular repository, framework,
 
 ## Ordering
 
-Within the same logical group, sort eligible declarations and properties using these two operations in order:
+Within the same logical group, apply these two sorting operations in order:
 
 1. Sort lines in ascending, case-sensitive lexicographical order.
-2. Then sort lines by ascending line length. The second sort determines the primary order; the first sort provides the order for equal-length lines.
+2. Then sort lines by ascending line length.
+
+The second operation determines the primary order; because it follows the first, equal-length lines retain their case-sensitive lexicographical order.
 
 Apply this ordering to:
 
 - Import declarations within an import group.
 - Export declarations within an export group.
 - Properties within a type, interface, or standalone object definition.
-- Related `const` declarations and, separately, related `let` declarations.
+- Related `const` and `let` declarations within the same variable-declaration group.
 
 Keep existing logical groups and blank-line boundaries; do not merge or split groups merely to sort them. Treat a declaration with attached comments or JSDoc as one unit and keep the comments attached.
 
 Do not sort mechanically when order has semantic significance. In particular:
 
 - Keep side-effect imports, initialization modules, polyfills, and other order-dependent imports in the required execution order.
-- Keep `const` or `let` declarations in dependency order when one initializer uses another declaration.
+- Keep variable declarations in dependency order when one initializer uses another declaration.
 - Preserve any other order required by execution behavior, API semantics, or the surrounding implementation.
 
 When an object literal implements an explicitly declared type or interface, follow that type or interface's property order instead of applying the general property sort. This keeps implementations such as locale dictionaries and configuration objects aligned with their declared contract. Apply the same principle to multiple implementations of the same declared shape.
