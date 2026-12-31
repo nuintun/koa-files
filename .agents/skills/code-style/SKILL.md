@@ -48,8 +48,8 @@ This Skill is general-purpose. Do not assume a particular repository, framework,
 
 Within each logical group, apply these two stable sorting passes in this exact order:
 
-1. **Sort lines (ascending, case sensitive):** Compare each declaration's first line after applying `trim()`. Use ascending, case-sensitive lexicographical order.
-2. **Sort lines (line length ascending):** Compare each declaration's first line by character count after applying `trimEnd()`. Ignore trailing whitespace but preserve leading whitespace.
+1. **Sort lines (ascending, case sensitive):** Compare each declaration's first line after applying `trim()`. Use ascending, case-sensitive lexicographical order by Unicode code point, not locale-dependent collation.
+2. **Sort lines (line length ascending):** Compare each declaration's first line by Unicode code point count after applying `trimEnd()`. Ignore trailing whitespace but preserve leading whitespace; do not count UTF-16 code units, UTF-8 bytes, or rendered character width.
 
 Both passes use the first line of each declaration as the sorting key. The second pass is stable, so line length is the primary ordering key and the first pass determines the order of declarations with equal line lengths. Exclude line terminators; do not measure UTF-8 byte length or rendered character width. If both sorting keys are identical, preserve the existing relative order.
 
