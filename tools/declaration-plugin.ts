@@ -2,71 +2,81 @@
  * @module declaration-plugin
  */
 
-import { readdirSync } from 'node:fs';
-import { relative, resolve, sep } from 'node:path';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
 import type { Plugin } from 'rolldown';
-import { ScriptTarget } from 'typescript/ast';
 import {
   API,
-  formatDiagnosticsWithColorAndContext,
-  ModuleKind,
-  ModuleResolutionKind
+  formatDiagnosticsWithColorAndContext
 } from 'typescript/sync';
 
-export const declarationPlugin = (format: 'cjs' | 'esm'): Plugin => ({
-  name: 'declaration',
+export const declarationPlugin = ({ outDir, tsconfig = 'tsconfig.json' }: { outDir: string; tsconfig?: string }): Plugin => {
+  const configFile = resolve(tsconfig);
+  const outputDir = resolve(outDir);
 
-  buildStart() {
-    using api = new API();
-    const sourceRoot = resolve('src');
-    const files = readdirSync(sourceRoot, { recursive: true })
-      .filter(file => /\.(?:[cm]?ts|tsx)$/.test(file) && !/\.d\.[cm]?ts$/.test(file))
-      .map(file => resolve(sourceRoot, file));
+  return {
+    name: 'declaration',
 
-    using program = api.createProgram(files, {
-      strict: true,
-      noUnusedLocals: true,
-      noUnusedParameters: true,
-      noImplicitOverride: true,
-      target: ScriptTarget.ESNext,
-      module: ModuleKind.ESNext,
-      moduleResolution: ModuleResolutionKind.Bundler,
-      declaration: true,
-      emitDeclarationOnly: true,
-      noEmitOnError: true,
-      skipLibCheck: true,
-      esModuleInterop: true,
-      resolveJsonModule: true,
-      allowImportingTsExtensions: true,
-      rewriteRelativeImportExtensions: true,
-      rootDir: sourceRoot,
-      outDir: resolve(format),
-      types: ['node']
-    });
+    buildStart() {
+      this.addWatchFile(configFile);
+    },
 
-    const diagnostics = [
-      ...program.getGlobalDiagnostics(),
-      ...program.getProgramDiagnostics(),
-      ...program.getSyntacticDiagnostics(),
-      ...program.getSemanticDiagnostics()
-    ];
+    buildEnd(error) {
+      if (!error) {
+        using api = new API();
+        const config = api.readConfigFile(configFile);
 
-    if (diagnostics.length > 0) {
-      this.error(formatDiagnosticsWithColorAndContext(diagnostics, api));
+        if (config.error) {
+          this.error(formatDiagnosticsWithColorAndContext([config.error], api));
+        }
+
+        const parsed = api.parseJsonConfigFileContent(config.config, { configFileName: configFile });
+
+        if (parsed.errors.length > 0) {
+          this.error(formatDiagnosticsWithColorAndContext(parsed.errors, api));
+        }
+
+        const configuredFiles = new Set(parsed.fileNames.map(file => resolve(file)));
+        const files = [...this.getModuleIds()].filter(file =>
+          isAbsolute(file) &&
+          /\.(?:[cm]?ts|tsx)$/.test(file) &&
+          !/\.d\.[cm]?ts$/.test(file) &&
+          configuredFiles.has(resolve(file))
+        );
+
+        if (files.length === 0) {
+          this.error('no TypeScript source files found in the module graph');
+        }
+
+        using program = api.createProgram(files, {
+          ...parsed.options,
+          outDir: outputDir
+        });
+
+        const diagnostics = [
+          ...program.getGlobalDiagnostics(),
+          ...program.getProgramDiagnostics(),
+          ...program.getSyntacticDiagnostics(),
+          ...program.getSemanticDiagnostics()
+        ];
+
+        if (diagnostics.length > 0) {
+          this.error(formatDiagnosticsWithColorAndContext(diagnostics, api));
+        }
+
+        const outputFiles = program.getDeclarationEmit(files).outputFiles;
+
+        for (const [file, output] of outputFiles) {
+          const fileName = relative(outputDir, resolve(file)).split(sep).join('/');
+
+          this.emitFile({
+            type: 'asset',
+            fileName,
+            source: output.text
+          });
+        }
+
+        this.info('emit ' + outDir + ' declarations: ' + outputFiles.size + ' files');
+      }
     }
-
-    const outputFiles = program.getDeclarationEmit(files).outputFiles;
-
-    for (const [file, output] of outputFiles) {
-      const fileName = relative(resolve(format), resolve(file)).split(sep).join('/');
-
-      this.emitFile({
-        type: 'asset',
-        fileName,
-        source: output.text
-      });
-    }
-
-    this.info('emit ' + format + ' declarations: ' + outputFiles.size + ' files');
-  }
-});
+  };
+};

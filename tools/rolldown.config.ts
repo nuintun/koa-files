@@ -38,7 +38,7 @@ const createConfig = (format: 'cjs' | 'es'): RolldownOptions => {
       entryFileNames: `[name].${extension}`,
       chunkFileNames: `[name].${extension}`
     },
-    plugins: [declarationPlugin(cjs ? 'cjs' : 'esm')],
+    plugins: [declarationPlugin({ outDir: cjs ? 'cjs' : 'esm' })],
     onwarn(warning, warn) {
       if (warning.code !== 'CIRCULAR_DEPENDENCY') {
         warn(warning);
