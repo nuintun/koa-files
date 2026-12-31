@@ -48,10 +48,10 @@ This Skill is general-purpose. Do not assume a particular repository, framework,
 
 Within each logical group, apply these two stable sorting passes in this exact order:
 
-1. **Sort lines (ascending, case sensitive):** Compare each declaration's first line after applying `trim()`. Use ascending, case-sensitive lexicographical order by Unicode code point, not locale-dependent collation.
-2. **Sort lines (line length ascending):** Compare each declaration's first line by Unicode code point count after applying `trimEnd()`. Ignore trailing whitespace but preserve leading whitespace; do not count UTF-16 code units, UTF-8 bytes, or rendered character width.
+1. **Sort first lines (ascending, case sensitive):** Compare each declaration's first line after applying `trim()`. Use ascending, case-sensitive lexicographical order by Unicode code point, not locale-dependent collation.
+2. **Sort complete declarations (length ascending):** Compare the complete declaration by its total Unicode code point count. Include all lines and nested contents, but exclude line terminators, leading indentation, and trailing whitespace on each line. Preserve whitespace within the declaration; do not count UTF-16 code units, UTF-8 bytes, or rendered character width.
 
-Both passes use the first line of each declaration as the sorting key. The second pass is stable, so line length is the primary ordering key and the first pass determines the order of declarations with equal line lengths. Exclude line terminators; do not measure UTF-8 byte length or rendered character width. If both sorting keys are identical, preserve the existing relative order.
+The second pass is stable, so complete-declaration length is the primary ordering key and the first pass determines the order of declarations with equal lengths. If both sorting keys are identical, preserve the existing relative order. Attached comments, JSDoc, and other leading parts move with their declaration but are not included in its length.
 
 Apply this ordering to:
 
@@ -61,7 +61,7 @@ Apply this ordering to:
 - Properties within an object literal only when their order has no semantic significance.
 - `const` declarations within each existing `const` group and `let` declarations within each existing `let` group.
 
-For a multiline declaration or property, use only its first line as the sorting basis; do not include nested contents or closing delimiters. Move the complete declaration or property as one intact unit, keeping attached comments, JSDoc, decorators, and other syntactically attached leading parts with it. Apply the same rule recursively: sort declarations independently within each nested object, type, or interface scope. Never move lines across syntactic scopes or rearrange the physical lines that make up a declaration.
+For a multiline declaration or property, use its first line for the lexical sorting pass and its complete contents for the length sorting pass, including nested contents and closing delimiters. Move the complete declaration or property as one intact unit, keeping attached comments, JSDoc, decorators, and other syntactically attached leading parts with it. Apply the same rule recursively: sort declarations independently within each nested object, type, or interface scope. Never move lines across syntactic scopes or rearrange the physical lines that make up a declaration.
 
 Keep existing logical groups and blank-line boundaries; do not merge or split groups merely to sort them. Treat standalone comments that separate or label declaration groups as group boundaries. Comments, JSDoc, decorators, and other leading parts attached to a declaration move with that declaration and do not create a group boundary. Do not move declarations across existing `const` and `let` groups.
 
@@ -78,6 +78,7 @@ Do not sort mechanically when order has semantic significance. In particular:
 When an object literal is explicitly checked against or implements a declared type or interface (for example, through a type annotation or `satisfies`), follow that type or interface's property order instead of applying the generic sorting passes, provided doing so does not change observable object property order. Runtime behavior and other semantic requirements take precedence over type-declaration order. This keeps implementations such as locale dictionaries and configuration objects aligned with their declared contract when their property order is not otherwise significant. Apply the same principle to multiple implementations of the same declared shape. If the declared shape does not provide one unambiguous property order, preserve the project's established order rather than guessing.
 
 For a type or interface whose properties are themselves semantically order-sensitive in generated output or tooling, preserve the required order instead of sorting them.
+
 ## Implementation
 
 - Preserve existing behavior, public APIs, and compatibility unless the task explicitly requires a change.
