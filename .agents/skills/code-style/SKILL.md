@@ -66,9 +66,9 @@ Sort recursively within nested object, type, and interface scopes. Never move de
 
 - Preserve source-defined property order in types and interfaces derived from structured formats or external definitions (for example, XML element order).
 - For runtime imports and source re-exports (export-from declarations), inspect source modules and transitive dependencies. A named import can execute module code; an export-from declaration evaluates its source module. Local exports add no source-module evaluation edge.
-- Preserve required module evaluation order, including observable side effects, initialization dependencies, and polyfills. Treat these as precedence constraints: satisfy them first, then use the sorting keys to order declarations that are otherwise eligible. Do not force effectful imports or re-exports into separate contiguous groups.
+- Preserve required module evaluation order, including observable side effects, initialization dependencies, and polyfills. Treat these as precedence constraints: never reverse a required order. Among declarations whose required predecessors have been placed, use the sorting keys to choose the next declaration. Do not force effectful imports or re-exports into separate contiguous groups.
 - Do not assume modules are safe to reorder merely because their imported bindings are unrelated. If side effects or ordering constraints are unclear, preserve the original relative order of the affected declarations. Type-only imports or exports erased from runtime output do not create runtime evaluation dependencies.
-- Keep variable declarations in dependency order, including indirect dependencies. Also preserve initialization order when initializers have side effects or otherwise depend on execution order.
+- When an initializer uses another declaration directly or transitively, place its dependencies first. Also preserve initialization order when initializers have side effects or otherwise depend on execution order.
 - Preserve object-property order when it affects enumeration, serialization, framework behavior, configuration semantics, or any other observable behavior.
 - Preserve any other order required by execution, API semantics, source formats, or surrounding code.
 
@@ -92,7 +92,7 @@ Unless the project or task requires otherwise:
 
 - Use ESM in ESM projects and follow project module conventions.
 - Use two-space indentation when no existing convention or formatter specifies otherwise.
-- Avoid any, non-null assertions (!), and TypeScript runtime enum; prefer accurate types and suitable alternatives.
+- Avoid TypeScript's `any` type, non-null assertions (`!`), and runtime `enum` declarations; prefer accurate types and suitable alternatives.
 - Use type-only imports when a dependency is used only as a type and the project supports them.
 - Prefer explicit arrow-function return types when they improve consistency or follow project conventions.
 - Avoid unnecessary async wrappers and redundant await.
