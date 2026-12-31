@@ -3,9 +3,9 @@
  */
 
 import { Buffer } from 'node:buffer';
-import type { Range } from './utils/http';
+import { Range } from './utils/http';
 import { Readable } from 'node:stream';
-import type { FileSystem } from './utils/fs';
+import { FileSystem } from './utils/fs';
 
 const enum ReadState {
   PREFIX,
