@@ -17,7 +17,8 @@ export const declarationPlugin = (format: 'cjs' | 'esm'): Plugin => ({
 
   buildStart() {
     using api = new API();
-    using program = api.createProgram([resolve('src/index.ts')], {
+    const sourceRoot = resolve('src');
+    using program = api.createProgram([resolve(sourceRoot, 'index.ts')], {
       strict: true,
       noUnusedLocals: true,
       noUnusedParameters: true,
@@ -33,7 +34,7 @@ export const declarationPlugin = (format: 'cjs' | 'esm'): Plugin => ({
       resolveJsonModule: true,
       allowImportingTsExtensions: true,
       rewriteRelativeImportExtensions: true,
-      rootDir: resolve('src'),
+      rootDir: sourceRoot,
       outDir: resolve(format),
       types: ['node']
     });
@@ -49,7 +50,14 @@ export const declarationPlugin = (format: 'cjs' | 'esm'): Plugin => ({
       this.error(formatDiagnosticsWithColorAndContext(diagnostics, api));
     }
 
-    const outputFiles = program.getDeclarationEmit().outputFiles;
+    const files = program.getSourceFiles()
+      .filter(({ isDeclarationFile, fileName }) => {
+        const path = relative(sourceRoot, fileName);
+
+        return !isDeclarationFile && path !== '..' && !path.startsWith('..' + sep);
+      })
+      .map(({ fileName }) => fileName);
+    const outputFiles = program.getDeclarationEmit(files).outputFiles;
 
     for (const [file, output] of outputFiles) {
       const fileName = relative(resolve(format), resolve(file)).split(sep).join('/');

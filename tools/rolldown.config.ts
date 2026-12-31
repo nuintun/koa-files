@@ -35,7 +35,6 @@ const createConfig = (format: 'cjs' | 'es'): RolldownOptions => {
       preserveModules: true,
       dir: cjs ? 'cjs' : 'esm',
       format,
-      generatedCode: { constBindings: true },
       entryFileNames: `[name].${extension}`,
       chunkFileNames: `[name].${extension}`
     },
