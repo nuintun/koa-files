@@ -3,7 +3,7 @@
  */
 
 import type { Plugin } from 'rolldown';
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import {
   API,
   formatDiagnosticsWithColorAndContext
@@ -47,8 +47,19 @@ export const declarationPlugin = ({ outDir, tsconfig = 'tsconfig.json' }: { outD
           this.error('no TypeScript source files found in the module graph');
         }
 
+        const rootDir = parsed.options.rootDir ?? parsed.fileNames
+          .map(file => resolve(file))
+          .reduce((common, file) => {
+            while (relative(common, file).split(sep)[0] === '..') {
+              common = dirname(common);
+            }
+
+            return common;
+          }, dirname(resolve(parsed.fileNames[0])));
+
         using program = api.createProgram(files, {
           ...parsed.options,
+          rootDir,
           outDir: outputDir
         });
 
