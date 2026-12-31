@@ -21,6 +21,9 @@ const buildTypes = async (format: 'cjs' | 'esm'): Promise<void> => {
   using api = new API();
   using program = api.createProgram([entry], {
     strict: true,
+    noUnusedLocals: true,
+    noUnusedParameters: true,
+    noImplicitOverride: true,
     target: ScriptTarget.ESNext,
     module: ModuleKind.ESNext,
     moduleResolution: ModuleResolutionKind.Bundler,
