@@ -46,7 +46,7 @@ This Skill is general-purpose. Do not assume a particular repository, framework,
 
 ## Ordering
 
-Within each logical group, sort declarations by ascending line length. Measure each line by character count, from its first character—including all leading indentation—to its last character. Exclude the line terminator; do not measure UTF-8 byte length or rendered character width. When two declaration lines have the same length, use case-sensitive lexicographical order as the tie-breaker.
+Within each logical group, sort declarations by ascending line length. Measure each declaration's first line by character count, from its first character—including all leading indentation—to its last character. Exclude the line terminator; do not measure UTF-8 byte length or rendered character width. When two declaration lines have the same length, compare those same first lines using case-sensitive lexicographical order as the tie-breaker.
 
 Apply this ordering to:
 
@@ -56,20 +56,20 @@ Apply this ordering to:
 - Properties within an object literal only when their order has no semantic significance.
 - `const` declarations within each existing `const` group and `let` declarations within each existing `let` group.
 
-For a multiline declaration or property, use only its declaration line as the sorting basis; do not include nested contents or closing delimiters when measuring its length. Move the complete declaration or property as one intact unit, keeping attached comments and JSDoc with it. Apply the same rule recursively: sort declarations independently within each nested object, type, or interface scope. Never move lines across syntactic scopes or rearrange the physical lines that make up a declaration.
+For a multiline declaration or property, use only its first line as the sorting basis; do not include nested contents or closing delimiters when measuring its length. Move the complete declaration or property as one intact unit, keeping attached comments, JSDoc, decorators, and other syntactically attached leading parts with it. Apply the same rule recursively: sort declarations independently within each nested object, type, or interface scope. Never move lines across syntactic scopes or rearrange the physical lines that make up a declaration.
 
-Keep existing logical groups and blank-line boundaries; do not merge or split groups merely to sort them. Do not move declarations across existing `const` and `let` groups.
+Keep existing logical groups and blank-line boundaries; do not merge or split groups merely to sort them. Treat existing comment-delimited groups as boundaries too, except that comments and other leading parts attached to a declaration move with that declaration. Do not move declarations across existing `const` and `let` groups.
 
 Do not sort mechanically when order has semantic significance. In particular:
 
 - Do not reorder imports when the imported modules perform order-dependent initialization or the project relies on their relative evaluation order. This applies to ordinary imports as well as side-effect imports, because an imported module can execute initialization code regardless of whether the import declares bindings. Preserve the order of side-effect imports, polyfills, initialization modules, and any other imports whose order is significant. Inspect the relevant modules when this is not already clear.
-- Do not reorder re-exports when their source modules perform order-dependent initialization or the project relies on their relative evaluation order.
+- Apply the same side-effect and evaluation-order protections to re-exports as to imports. Do not reorder re-exports when evaluating their source modules can produce order-dependent side effects or the project relies on their relative evaluation order.
 - Keep variable declarations in dependency order when an initializer uses another declaration, directly or indirectly.
 - Preserve variable initialization order when initializers have side effects or otherwise depend on execution order, even if they do not reference one another.
 - Preserve object property order when it affects enumeration, serialization, framework behavior, configuration semantics, or any other observable behavior.
 - Preserve any other order required by execution behavior, API semantics, or the surrounding implementation.
 
-When an object literal is explicitly checked against or implements a declared type or interface (for example, through a type annotation or `satisfies`), follow that type or interface's property order instead of applying the general property sort. This keeps implementations such as locale dictionaries and configuration objects aligned with their declared contract. Apply the same principle to multiple implementations of the same declared shape. If the declared shape does not provide one unambiguous property order, preserve the project's established order rather than guessing.
+When an object literal is explicitly checked against or implements a declared type or interface (for example, through a type annotation or `satisfies`), follow that type or interface's property order instead of applying the general property sort, provided doing so does not change observable object property order. Runtime behavior and other semantic requirements take precedence over type-declaration order. This keeps implementations such as locale dictionaries and configuration objects aligned with their declared contract when their property order is not otherwise significant. Apply the same principle to multiple implementations of the same declared shape. If the declared shape does not provide one unambiguous property order, preserve the project's established order rather than guessing.
 
 For a type or interface whose properties are themselves semantically order-sensitive in generated output or tooling, preserve the required order instead of sorting them.
 
